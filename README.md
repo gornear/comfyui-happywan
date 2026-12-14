@@ -54,7 +54,7 @@ HappyWan 支持文生视频、图生视频（首帧 / 尾帧 / 首尾帧）、�
 
 ```bash
 cd ComfyUI/custom_nodes
-git clone https://github.com/gornear/happywan.git
+git clone https://github.com/gornear/comfyui-happywan.git
 pip install -r comfyui-happywan/requirements.txt
 ```
 
