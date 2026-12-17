@@ -107,6 +107,11 @@ def validate_combination(model_id: str, params: dict, allow_4k_ratios: bool) -> 
             f"HappyWan: the image-to-video node does not support {ratio} 4K. "
             f"Use a 4K ratio such as 16:9, or a lower resolution."
         )
+    if resolution == FOUR_K and params.get("output_format") == "mov":
+        raise ValueError(
+            "HappyWan: output_format mov is not supported at resolution 4K. "
+            "Use mp4 or a lower resolution."
+        )
 
 
 def build_body(model_id: str, prompt: str, media: list[dict], params: dict) -> dict:

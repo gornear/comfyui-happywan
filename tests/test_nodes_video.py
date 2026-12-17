@@ -198,3 +198,11 @@ def test_build_body_sends_dynamic_range():
          "reference_task_type": "auto", "dynamic_range": "hdr"},
     )
     assert body["parameters"]["dynamic_range"] == "hdr"
+
+
+def test_validate_refuses_mov_at_4k():
+    params = _params_for("happywan-prime", "4K", "UHD", "sdr")
+    params["output_format"] = "mov"
+    with pytest.raises(ValueError) as exc:
+        nodes_video.validate_combination("happywan-prime", params, True)
+    assert "mov" in str(exc.value)
