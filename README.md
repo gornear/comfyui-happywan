@@ -60,6 +60,10 @@ HappyWan 支持文生视频、图生视频（首帧 / 尾帧 / 首尾帧）、�
 - 非法组合（如 `happywan` + `4K`、非 4K 用 `hdr`/`UHD`/`DCI`）会在提交前被拒绝，
   并给出说明。
 
+> **接 SaveVideo 时注意**：4K 输出是 HEVC（10bit）。ComfyUI 的 SaveVideo 没有
+> HEVC 选项，但保持 **`codec=auto`（默认）** 会**原样保存 HEVC，不转码**，
+> 保留 10bit/HDR。如果手动选 `h264`，会被转码成 H264，**丢失 10bit/HDR**。
+
 ## 安装
 
 ```bash

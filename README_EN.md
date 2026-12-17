@@ -66,6 +66,11 @@ Other features:
 - An invalid combination (`happywan` + `4K`, or `hdr`/`UHD`/`DCI` without 4K) is
   refused before submitting, with a message naming the rule.
 
+> **When saving with SaveVideo**: 4K output is HEVC (10-bit). ComfyUI's SaveVideo
+> has no HEVC option, but keeping **`codec=auto` (the default)** saves the HEVC
+> **as-is, without transcoding**, preserving 10-bit/HDR. Choosing `h264` manually
+> transcodes to H264 and **loses the 10-bit/HDR**.
+
 ## Install
 
 ```bash
