@@ -58,7 +58,7 @@ def test_text_to_video_execute_uses_the_selected_model(monkeypatch):
             api_key_name="A", model="happywan", prompt="p", resolution="1080P",
             ratio="adaptive", duration=5, audio=True, return_last_frame=False,
             output_format="mp4", watermark=False, non_blocking=True,
-            timeout=1800, poll_interval=10.0,
+            timeout=1800, poll_interval=10.0, dynamic_range="sdr",
         )
     )
     assert captured["model"] == "happywan"
@@ -108,6 +108,42 @@ def test_text_to_video_execute_returns_task_id_when_non_blocking(monkeypatch):
             api_key_name="A", model="happywan-prime", prompt="p", resolution="1080P", ratio="adaptive",
             duration=5, audio=True, return_last_frame=False, output_format="mp4",
             watermark=False, non_blocking=True, timeout=1800, poll_interval=10.0,
+            dynamic_range="sdr",
         )
     )
     assert out.args[2] == "task-1"
+
+
+import pytest
+
+
+def test_all_five_nodes_have_a_dynamic_range_combo():
+    for cls in (
+        nodes_video.HappyWanTextToVideo,
+        nodes_video.HappyWanImageToVideo,
+        nodes_video.HappyWanReferenceToVideo,
+        nodes_video.HappyWanVideoEdit,
+        nodes_video.HappyWanVideoExtend,
+    ):
+        schema = cls.define_schema()
+        dynamic_range = next(i for i in schema.inputs if i.id == "dynamic_range")
+        assert set(dynamic_range.options) == {"sdr", "hdr"}
+        assert dynamic_range.default == "sdr"
+
+
+def test_image_to_video_refuses_uhd_4k(monkeypatch):
+    import asyncio
+    from nodes import client, config
+
+    monkeypatch.setattr(config, "get_credentials", lambda name: {"apiKey": "k", "workspaceId": "ws", "region": "cn-beijing"})
+    with pytest.raises(ValueError) as exc:
+        asyncio.run(
+            nodes_video.HappyWanImageToVideo.execute(
+                api_key_name="A", model="happywan-prime", prompt="p", resolution="4K",
+                ratio="UHD", duration=5, audio=True, return_last_frame=False,
+                output_format="mp4", watermark=False, non_blocking=True,
+                timeout=1800, poll_interval=10.0, dynamic_range="sdr",
+                first_frame=None, last_frame=None,
+            )
+        )
+    assert "image" in str(exc.value).lower()

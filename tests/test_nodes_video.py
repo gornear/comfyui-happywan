@@ -26,7 +26,7 @@ def test_build_body_text_to_video_has_no_media_and_no_task_type():
         "happywan-prime", "a cat", [],
         {"resolution": "1080P", "ratio": "adaptive", "duration": 5,
          "audio": True, "return_last_frame": False, "output_format": "mp4",
-         "watermark": False, "reference_task_type": "auto"},
+         "watermark": False, "reference_task_type": "auto", "dynamic_range": "sdr"},
     )
     assert body["model"] == "happywan-prime"
     assert body["input"] == {"prompt": "a cat"}
@@ -41,7 +41,7 @@ def test_build_body_reference_sends_media_and_task_type():
         "happywan-prime", "p", media,
         {"resolution": "720P", "ratio": "16:9", "duration": 5,
          "audio": True, "return_last_frame": True, "output_format": "mov",
-         "watermark": True, "reference_task_type": "reference"},
+         "watermark": True, "reference_task_type": "reference", "dynamic_range": "sdr"},
     )
     assert body["input"]["media"] == media
     assert body["parameters"]["reference_task_type"] == "reference"
@@ -55,7 +55,7 @@ def test_build_body_edit_fixes_duration_to_minus_one():
         "happywan-prime", "p", [{"type": "reference_video", "url": "v"}],
         {"resolution": "1080P", "ratio": "adaptive", "duration": -1,
          "audio": True, "return_last_frame": False, "output_format": "mp4",
-         "watermark": False, "reference_task_type": "edit"},
+         "watermark": False, "reference_task_type": "edit", "dynamic_range": "sdr"},
     )
     assert body["parameters"]["duration"] == -1
     assert body["parameters"]["reference_task_type"] == "edit"
@@ -104,7 +104,7 @@ def test_run_generation_normalizes_first_frame_tensor(monkeypatch):
         "api_key_name": "A", "prompt": "p", "resolution": "1080P", "ratio": "adaptive",
         "duration": 5, "audio": True, "return_last_frame": False, "output_format": "mp4",
         "watermark": False, "non_blocking": True, "timeout": 1800, "poll_interval": 10.0,
-        "reference_task_type": "auto",
+        "reference_task_type": "auto", "dynamic_range": "sdr",
         "first_frame": torch.rand(1, 64, 64, 3),
         "last_frame": None,
     }
@@ -130,7 +130,7 @@ def test_run_generation_passes_first_frame_string_through(monkeypatch):
         "api_key_name": "A", "prompt": "p", "resolution": "1080P", "ratio": "adaptive",
         "duration": 5, "audio": True, "return_last_frame": False, "output_format": "mp4",
         "watermark": False, "non_blocking": True, "timeout": 1800, "poll_interval": 10.0,
-        "reference_task_type": "auto",
+        "reference_task_type": "auto", "dynamic_range": "sdr",
         "first_frame": "https://x/y.png",
         "last_frame": None,
     }
@@ -188,3 +188,13 @@ def test_validate_accepts_a_plain_1080p_combination():
     nodes_video.validate_combination(
         "happywan", _params_for("happywan", "1080P", "16:9", "sdr"), True
     )
+
+
+def test_build_body_sends_dynamic_range():
+    body = nodes_video.build_body(
+        "happywan-prime", "p", [],
+        {"resolution": "4K", "ratio": "UHD", "duration": 5, "audio": True,
+         "return_last_frame": False, "output_format": "mp4", "watermark": False,
+         "reference_task_type": "auto", "dynamic_range": "hdr"},
+    )
+    assert body["parameters"]["dynamic_range"] == "hdr"

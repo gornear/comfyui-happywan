@@ -36,6 +36,7 @@ from .constants import (
     DEFAULT_POLL_INTERVAL,
     DEFAULT_TIMEOUT,
     DURATION_MAX,
+    DYNAMIC_RANGES,
     FOUR_K,
     FOUR_K_MODEL,
     FOUR_K_RATIOS,
@@ -122,6 +123,7 @@ def build_body(model_id: str, prompt: str, media: list[dict], params: dict) -> d
             "return_last_frame": bool(params["return_last_frame"]),
             "output_format": params["output_format"],
             "watermark": bool(params["watermark"]),
+            "dynamic_range": params["dynamic_range"],
         },
     }
     if media:
@@ -352,6 +354,7 @@ def _base_inputs() -> list:
         ),
         io.Combo.Input("resolution", options=RESOLUTIONS, default="480P"),
         io.Combo.Input("ratio", options=RATIOS, default="adaptive"),
+        io.Combo.Input("dynamic_range", options=DYNAMIC_RANGES, default="sdr"),
         io.Int.Input("duration", default=5, min=2, max=DURATION_MAX),
         io.Boolean.Input("audio", default=True, tooltip="Generate audio. On or off costs the same."),
         io.Boolean.Input("return_last_frame", default=False),
@@ -446,6 +449,7 @@ def _params(kwargs: dict, task_type: str) -> dict:
         "return_last_frame": kwargs["return_last_frame"],
         "output_format": kwargs["output_format"],
         "watermark": kwargs["watermark"],
+        "dynamic_range": kwargs["dynamic_range"],
         "non_blocking": kwargs["non_blocking"],
         "timeout": kwargs["timeout"],
         "poll_interval": kwargs["poll_interval"],
@@ -467,7 +471,9 @@ class HappyWanTextToVideo(io.ComfyNode):
 
     @classmethod
     async def execute(cls, **kwargs) -> io.NodeOutput:
-        return await run_generation(MODELS[kwargs["model"]].model_id, "auto", _params(kwargs, "auto"))
+        params = _params(kwargs, "auto")
+        validate_combination(MODELS[kwargs["model"]].model_id, params, True)
+        return await run_generation(MODELS[kwargs["model"]].model_id, "auto", params)
 
 
 class HappyWanImageToVideo(io.ComfyNode):
@@ -491,6 +497,7 @@ class HappyWanImageToVideo(io.ComfyNode):
         params = _params(kwargs, "auto")
         params["first_frame"] = kwargs.get("first_frame")
         params["last_frame"] = kwargs.get("last_frame")
+        validate_combination(MODELS[kwargs["model"]].model_id, params, False)
         return await run_generation(MODELS[kwargs["model"]].model_id, "auto", params)
 
 
@@ -517,6 +524,7 @@ class HappyWanReferenceToVideo(io.ComfyNode):
         params["images"] = _collect_autogrow(kwargs.get("reference_images"))
         params["videos"] = _collect_autogrow(kwargs.get("reference_videos"))
         params["audios"] = _collect_autogrow(kwargs.get("reference_audios"))
+        validate_combination(MODELS[kwargs["model"]].model_id, params, True)
         return await run_generation(MODELS[kwargs["model"]].model_id, "reference", params)
 
 
@@ -544,6 +552,7 @@ class HappyWanVideoEdit(io.ComfyNode):
         params["videos"] = [kwargs["reference_video"]]
         params["images"] = _collect_autogrow(kwargs.get("reference_images"))
         params["audios"] = _collect_autogrow(kwargs.get("reference_audios"))
+        validate_combination(MODELS[kwargs["model"]].model_id, params, True)
         return await run_generation(MODELS[kwargs["model"]].model_id, "edit", params)
 
 
@@ -571,4 +580,5 @@ class HappyWanVideoExtend(io.ComfyNode):
         params["videos"] = [kwargs["reference_video"]]
         params["images"] = _collect_autogrow(kwargs.get("reference_images"))
         params["audios"] = _collect_autogrow(kwargs.get("reference_audios"))
+        validate_combination(MODELS[kwargs["model"]].model_id, params, True)
         return await run_generation(MODELS[kwargs["model"]].model_id, "extend", params)
