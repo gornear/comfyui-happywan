@@ -36,6 +36,10 @@ from .constants import (
     DEFAULT_POLL_INTERVAL,
     DEFAULT_TIMEOUT,
     DURATION_MAX,
+    FOUR_K,
+    FOUR_K_MODEL,
+    FOUR_K_RATIOS,
+    HDR,
     MAX_AUDIOS,
     MAX_IMAGES,
     MAX_VIDEOS,
@@ -69,6 +73,39 @@ def build_media(images, videos, audios, first_frame, last_frame) -> list[dict]:
     for url in audios:
         media.append({"type": "reference_audio", "url": url})
     return media
+
+
+def validate_combination(model_id: str, params: dict, allow_4k_ratios: bool) -> None:
+    """Refuse a model/resolution/ratio/dynamic-range combination the API rejects.
+
+    The API returns an opaque error for these, so the rule is named here before
+    the request is sent. ``allow_4k_ratios`` is False for the image-to-video
+    node, which does not support UHD 4K or DCI 4K.
+    """
+    resolution = params.get("resolution")
+    ratio = params.get("ratio")
+    dynamic_range = params.get("dynamic_range")
+
+    if resolution == FOUR_K and model_id != FOUR_K_MODEL:
+        raise ValueError(
+            f"HappyWan: resolution 4K is only supported by {FOUR_K_MODEL}, not "
+            f"{model_id}. Pick {FOUR_K_MODEL} or a lower resolution."
+        )
+    if dynamic_range == HDR and resolution != FOUR_K:
+        raise ValueError(
+            f"HappyWan: dynamic_range hdr is only supported at resolution 4K, "
+            f"not {resolution}. Set resolution to 4K or dynamic_range to sdr."
+        )
+    if ratio in FOUR_K_RATIOS and resolution != FOUR_K:
+        raise ValueError(
+            f"HappyWan: ratio {ratio} is only supported at resolution 4K, "
+            f"not {resolution}. Set resolution to 4K or pick another ratio."
+        )
+    if ratio in FOUR_K_RATIOS and not allow_4k_ratios:
+        raise ValueError(
+            f"HappyWan: the image-to-video node does not support {ratio} 4K. "
+            f"Use a 4K ratio such as 16:9, or a lower resolution."
+        )
 
 
 def build_body(model_id: str, prompt: str, media: list[dict], params: dict) -> dict:

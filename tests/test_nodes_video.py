@@ -137,3 +137,54 @@ def test_run_generation_passes_first_frame_string_through(monkeypatch):
     asyncio.run(nodes_video.run_generation("happywan-prime", "auto", params))
     media = captured["body"]["input"]["media"]
     assert media[0]["url"] == "https://x/y.png"
+
+
+def _params_for(model_id, resolution, ratio, dynamic_range):
+    return {
+        "model": model_id, "resolution": resolution, "ratio": ratio,
+        "dynamic_range": dynamic_range,
+    }
+
+
+def test_validate_refuses_4k_on_standard_model():
+    with pytest.raises(ValueError) as exc:
+        nodes_video.validate_combination(
+            "happywan", _params_for("happywan", "4K", "UHD", "sdr"), True
+        )
+    assert "happywan-prime" in str(exc.value)
+
+
+def test_validate_refuses_hdr_without_4k():
+    with pytest.raises(ValueError) as exc:
+        nodes_video.validate_combination(
+            "happywan-prime", _params_for("happywan-prime", "1080P", "16:9", "hdr"), True
+        )
+    assert "4K" in str(exc.value)
+
+
+def test_validate_refuses_uhd_without_4k():
+    with pytest.raises(ValueError) as exc:
+        nodes_video.validate_combination(
+            "happywan-prime", _params_for("happywan-prime", "1080P", "UHD", "sdr"), True
+        )
+    assert "4K" in str(exc.value)
+
+
+def test_validate_refuses_4k_ratio_on_image_to_video():
+    with pytest.raises(ValueError) as exc:
+        nodes_video.validate_combination(
+            "happywan-prime", _params_for("happywan-prime", "4K", "UHD", "sdr"), False
+        )
+    assert "image" in str(exc.value).lower()
+
+
+def test_validate_accepts_a_valid_4k_combination():
+    nodes_video.validate_combination(
+        "happywan-prime", _params_for("happywan-prime", "4K", "UHD", "hdr"), True
+    )
+
+
+def test_validate_accepts_a_plain_1080p_combination():
+    nodes_video.validate_combination(
+        "happywan", _params_for("happywan", "1080P", "16:9", "sdr"), True
+    )
