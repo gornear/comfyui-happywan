@@ -50,6 +50,16 @@ HappyWan 支持文生视频、图生视频（首帧 / 尾帧 / 首尾帧）、�
   这两种可行方式。
 - **字符串**：一律原样透传，即公网 URL 或 `oss://` 引用。
 
+## 4K 与 HDR
+
+- `resolution` 支持 `480P` / `720P` / `1080P` / **`4K`**。**4K 仅 `happywan-prime`
+  支持**，输出为 10bit H.265/HEVC，且不支持 `output_format=mov`。
+- `ratio` 在 4K 下另支持 **`UHD`（16:9）** 与 **`DCI`（17:9）**。
+- `dynamic_range` 可选 `sdr`（默认）或 `hdr`，**HDR 仅在 4K 下可用**。
+- **图生视频节点不支持 UHD 4K 与 DCI 4K**。
+- 非法组合（如 `happywan` + `4K`、非 4K 用 `hdr`/`UHD`/`DCI`）会在提交前被拒绝，
+  并给出说明。
+
 ## 安装
 
 ```bash

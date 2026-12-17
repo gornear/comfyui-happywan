@@ -56,6 +56,16 @@ Other features:
   video slot is refused with both ways forward.
 - **String**: passed through unchanged, as a public URL or an `oss://` reference.
 
+## 4K and HDR
+
+- `resolution` supports `480P` / `720P` / `1080P` / **`4K`**. **4K is only on
+  `happywan-prime`**, is 10-bit H.265/HEVC, and does not support `output_format=mov`.
+- `ratio` adds **`UHD` (16:9)** and **`DCI` (17:9)** at 4K.
+- `dynamic_range` selects `sdr` (default) or `hdr`; **HDR is only available at 4K**.
+- **The image-to-video node does not support UHD 4K or DCI 4K.**
+- An invalid combination (`happywan` + `4K`, or `hdr`/`UHD`/`DCI` without 4K) is
+  refused before submitting, with a message naming the rule.
+
 ## Install
 
 ```bash
