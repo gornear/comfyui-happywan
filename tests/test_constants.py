@@ -31,7 +31,19 @@ def test_media_limits_match_the_api():
 
 
 def test_enums_match_the_api():
-    assert constants.RESOLUTIONS == ["480P", "720P", "1080P"]
-    assert constants.RATIOS == ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+    assert constants.RESOLUTIONS == ["480P", "720P", "1080P", "4K"]
+    assert constants.RATIOS == ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "UHD", "DCI"]
     assert constants.REFERENCE_TASK_TYPES == ("reference", "edit", "extend")
     assert constants.OUTPUT_FORMATS == ["mp4", "mov"]
+
+
+def test_4k_values_are_present():
+    assert constants.RESOLUTIONS == ["480P", "720P", "1080P", "4K"]
+    assert constants.RATIOS == [
+        "adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "UHD", "DCI",
+    ]
+    assert constants.DYNAMIC_RANGES == ["sdr", "hdr"]
+    assert constants.FOUR_K == "4K"
+    assert constants.FOUR_K_RATIOS == ("UHD", "DCI")
+    assert constants.HDR == "hdr"
+    assert constants.FOUR_K_MODEL == "happywan-prime"

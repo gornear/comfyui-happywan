@@ -60,11 +60,21 @@ REGIONS: dict[str, str] = {
 
 DEFAULT_REGION = "cn-beijing"
 
-# Output resolutions accepted by every HappyWan model.
-RESOLUTIONS = ["480P", "720P", "1080P"]
+# Output resolutions accepted by every HappyWan model. 4K is only valid on
+# happywan-prime.
+RESOLUTIONS = ["480P", "720P", "1080P", "4K"]
 
-# Aspect ratios accepted by every HappyWan model.
-RATIOS = ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
+# Aspect ratios accepted by every HappyWan model. UHD and DCI are only valid
+# with resolution=4K.
+RATIOS = ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "UHD", "DCI"]
+
+# Dynamic range. hdr is only valid with resolution=4K.
+DYNAMIC_RANGES = ["sdr", "hdr"]
+
+FOUR_K = "4K"
+FOUR_K_RATIOS = ("UHD", "DCI")
+HDR = "hdr"
+FOUR_K_MODEL = "happywan-prime"
 
 # Task types that are explicitly sent. "auto" is omitted because the API
 # already defaults to it.
