@@ -253,6 +253,11 @@ def _decode_last_frame(data: bytes):
     return torch.from_numpy(array)[None, ...]
 
 
+def _blocked_video(reason: str) -> ExecutionBlocker:
+    """Return a blocker for the video output when no video is available."""
+    return ExecutionBlocker(reason)
+
+
 def _blocked_last_frame(reason: str) -> ExecutionBlocker:
     """Return a blocker for the last_frame output.
 
@@ -304,7 +309,7 @@ async def run_generation(model_id: str, task_type: str, params: dict) -> io.Node
     if params.get("non_blocking"):
         LOGGER.info("[HappyWan] submitted task %s (non-blocking)", task_id)
         return io.NodeOutput(
-            None,
+            _blocked_video("Non-blocking mode returns no video or last frame."),
             _blocked_last_frame("Non-blocking mode returns no video or last frame."),
             task_id,
             "PENDING",
@@ -318,6 +323,26 @@ async def run_generation(model_id: str, task_type: str, params: dict) -> io.Node
         timeout=float(params.get("timeout") or DEFAULT_TIMEOUT),
         poll_interval=float(params.get("poll_interval") or DEFAULT_POLL_INTERVAL),
     )
+    if task.get("task_status") != "SUCCEEDED":
+        # The wait timed out while the task was still running. Do not fail the
+        # workflow: return the task id so the user can check it later in the
+        # HappyWan Task List.
+        status = task.get("task_status") or "RUNNING"
+        LOGGER.info("[HappyWan] task %s still %s at timeout; returning task id", task_id, status)
+        return io.NodeOutput(
+            _blocked_video(
+                f"Timed out after {int(float(params.get('timeout') or DEFAULT_TIMEOUT))}s; "
+                f"the video is not ready yet (task status: {status}). "
+                f"Open the HappyWan Task List and refresh later to check the result."
+            ),
+            _blocked_last_frame(
+                f"Timed out after {int(float(params.get('timeout') or DEFAULT_TIMEOUT))}s; "
+                f"the video is not ready yet (task status: {status}). "
+                f"Open the HappyWan Task List and refresh later to check the result."
+            ),
+            task_id,
+            status,
+        )
     video_url = task.get("video_url")
     if not video_url:
         raise client.HappyWanError("MissingVideo", f"Task {task_id} succeeded without a video_url")

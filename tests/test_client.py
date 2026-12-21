@@ -86,6 +86,22 @@ def test_wait_for_task_does_not_retry_business_errors(monkeypatch):
     assert calls["n"] == 1
 
 
+def test_wait_for_task_returns_running_task_on_timeout(monkeypatch):
+    import asyncio
+    import comfy.model_management
+
+    monkeypatch.setattr(comfy.model_management, "throw_exception_if_processing_interrupted", lambda: None)
+
+    async def fake_get_task(api_key, workspace_id, region, task_id):
+        return {"task_status": "RUNNING"}
+
+    monkeypatch.setattr(client, "get_task", fake_get_task)
+    task = asyncio.run(
+        client.wait_for_task("k", "ws", "cn-beijing", "t1", timeout=0.02, poll_interval=0.01)
+    )
+    assert task["task_status"] == "RUNNING"
+
+
 def test_create_task_sends_async_header(monkeypatch):
     import asyncio
     import httpx

@@ -139,6 +139,35 @@ def test_run_generation_passes_first_frame_string_through(monkeypatch):
     assert media[0]["url"] == "https://x/y.png"
 
 
+def test_run_generation_returns_task_id_when_wait_times_out(monkeypatch):
+    import asyncio
+    from nodes import client, config
+    from comfy_execution.graph_utils import ExecutionBlocker
+
+    async def fake_create(api_key, workspace_id, region, body):
+        return "task-1"
+
+    async def fake_wait(api_key, workspace_id, region, task_id, timeout, poll_interval):
+        return {"task_status": "RUNNING"}
+
+    monkeypatch.setattr(client, "create_task", fake_create)
+    monkeypatch.setattr(client, "wait_for_task", fake_wait)
+    monkeypatch.setattr(config, "get_credentials", lambda name: {"apiKey": "k", "workspaceId": "ws", "region": "cn-beijing"})
+    params = {
+        "api_key_name": "A", "prompt": "p", "resolution": "1080P", "ratio": "adaptive",
+        "duration": 5, "audio": True, "return_last_frame": False, "output_format": "mp4",
+        "watermark": False, "non_blocking": False, "timeout": 1800, "poll_interval": 10.0,
+        "reference_task_type": "auto", "dynamic_range": "sdr",
+        "first_frame": None, "last_frame": None,
+    }
+    out = asyncio.run(nodes_video.run_generation("happywan-prime", "auto", params))
+    assert isinstance(out.result[0], ExecutionBlocker)
+    assert isinstance(out.result[1], ExecutionBlocker)
+    assert out.result[2] == "task-1"
+    assert out.result[3] == "RUNNING"
+    assert "Timed out after 1800s" in out.result[0].message
+
+
 def _params_for(model_id, resolution, ratio, dynamic_range):
     return {
         "model": model_id, "resolution": resolution, "ratio": ratio,

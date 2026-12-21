@@ -133,15 +133,19 @@ async def wait_for_task(
     timeout: float = DEFAULT_TIMEOUT,
     poll_interval: float = DEFAULT_POLL_INTERVAL,
 ) -> dict:
-    """Poll a task until it reaches a terminal state.
+    """Poll a task until it reaches a terminal state or the timeout elapses.
 
-    Raises ``HappyWanError`` on failure or timeout. If ComfyUI's Cancel button
-    is pressed while waiting, the remote task is cancelled and the interrupt is
+    Raises ``HappyWanError`` on failure or when polling keeps failing. On
+    timeout the still-running task dict is returned so the caller can report
+    the task id instead of failing the workflow. If ComfyUI's Cancel button is
+    pressed while waiting, the remote task is cancelled and the interrupt is
     re-raised so ComfyUI can unwind normally.
     """
+    import time
+
     import comfy.model_management as model_management
 
-    elapsed = 0.0
+    start = time.monotonic()
     consecutive_network_errors = 0
     while True:
         model_management.throw_exception_if_processing_interrupted()
@@ -168,7 +172,6 @@ async def wait_for_task(
                 exc.message,
             )
             await asyncio.sleep(poll_interval)
-            elapsed += poll_interval
             continue
         consecutive_network_errors = 0
         status = task.get("task_status")
@@ -179,13 +182,17 @@ async def wait_for_task(
                 str(task.get("code") or status),
                 str(task.get("message") or f"Task {task_id} ended with status {status}"),
             )
+        elapsed = time.monotonic() - start
         if elapsed >= timeout:
-            raise HappyWanError(
-                "Timeout",
-                f"Task {task_id} did not finish within {int(timeout)}s "
-                f"(last status: {status}). The task may still be running; "
-                f"query it later with HappyWan Query Task.",
+            # The task is still running, not failed. Return it so the caller can
+            # hand the task id to the user instead of failing the workflow.
+            LOGGER.info(
+                "[HappyWan] task %s still %s after %ds; returning without waiting further",
+                task_id,
+                status,
+                int(elapsed),
             )
+            return task
         LOGGER.info(
             "[HappyWan] task %s status=%s elapsed=%ds/%ds",
             task_id,
@@ -198,7 +205,6 @@ async def wait_for_task(
         except asyncio.CancelledError:
             await _cancel_quietly(api_key, workspace_id, region, task_id)
             raise
-        elapsed += poll_interval
 
 
 async def _cancel_quietly(api_key: str, workspace_id: str, region: str, task_id: str) -> None:
