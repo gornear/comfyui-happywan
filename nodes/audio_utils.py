@@ -17,10 +17,7 @@ import wave
 import av
 import torch
 
-from .constants import (
-    MP3_BITRATE,
-    REF_AUDIO_MAX_BYTES,
-)
+from .constants import MP3_BITRATE, REF_AUDIO_MAX_BYTES
 
 LOGGER = logging.getLogger("happywan")
 
@@ -74,15 +71,19 @@ def _encode_wav(waveform: torch.Tensor, sample_rate: int) -> bytes:
 
 def _encode_mp3(waveform: torch.Tensor, sample_rate: int) -> bytes:
     """Encode a ``[channels, frames]`` float waveform to MP3 with PyAV."""
+    if waveform.dim() == 3:
+        waveform = waveform[0]
     channels = int(waveform.shape[0])
     layout = "mono" if channels == 1 else "stereo"
     buffer = io.BytesIO()
     container = av.open(buffer, mode="w", format="mp3")
     stream = container.add_stream("libmp3lame", rate=sample_rate, layout=layout)
     stream.bit_rate = MP3_BITRATE
+    # Planar fltp with a [channels, frames] array: a packed [1, N] array is read
+    # as mono, which would downmix stereo and double the duration.
     frame = av.AudioFrame.from_ndarray(
-        waveform.transpose(0, 1).reshape(1, -1).float().numpy(),
-        format="flt",
+        waveform.float().numpy(),
+        format="fltp",
         layout=layout,
     )
     frame.sample_rate = sample_rate

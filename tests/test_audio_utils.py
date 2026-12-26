@@ -49,3 +49,21 @@ def test_srt_renders_one_cue_per_entry():
 def test_srt_is_empty_for_missing_entries():
     assert audio_utils.timed_lyrics_to_srt(None) == ""
     assert audio_utils.timed_lyrics_to_srt([]) == ""
+
+
+def test_mp3_keeps_both_channels_and_duration():
+    # A stereo clip must not be downmixed to mono, and its sample count must
+    # survive the round trip.
+    waveform = torch.zeros(1, 2, 16000)
+    waveform[0, 0] = 0.5
+    waveform[0, 1] = -0.5
+    mp3 = audio_utils._encode_mp3(waveform, 16000)
+    import io
+    import av
+
+    container = av.open(io.BytesIO(mp3))
+    stream = container.streams.audio[0]
+    assert stream.channels == 2
+    total = sum(frame.samples for frame in container.decode(stream))
+    container.close()
+    assert total == 16000

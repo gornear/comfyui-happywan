@@ -111,9 +111,6 @@ MUSIC_REGION = "cn-beijing"
 # Reference audio limits for a single clip.
 MAX_REF_AUDIOS = 3
 REF_AUDIO_MAX_BYTES = 25 * 1024 * 1024
-REF_AUDIO_MIN_BYTES = 320 * 1024
-REF_AUDIO_MIN_SECONDS = 10
-REF_AUDIO_MAX_SECONDS = 600
 
 # Output audio is 44.1 kHz stereo; the MP3 fallback matches the API's bitrate.
 MUSIC_SAMPLE_RATE = 44100

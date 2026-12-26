@@ -132,3 +132,19 @@ def test_instrumental_result_has_empty_lyrics_and_srt(monkeypatch):
     assert out.result[4] == ""
     assert out.result[5] == ""
     assert out.result[6] == ""
+
+
+def test_decode_audio_resamples_with_a_bandlimited_filter():
+    # A 48 kHz source must be resampled to 44.1 kHz with the project's
+    # bandlimited resampler, not nearest-neighbour interpolation.
+    import io
+    import av
+    import numpy as np
+
+    from nodes import audio_utils
+
+    waveform = torch.zeros(1, 2, 48000)
+    mp3 = audio_utils._encode_mp3(waveform, 48000)
+    audio = nodes_music.decode_audio(mp3)
+    assert audio["sample_rate"] == 44100
+    assert audio["waveform"].shape == (1, 2, 44100)

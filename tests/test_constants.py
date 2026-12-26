@@ -54,8 +54,5 @@ def test_happyshrimp_values_are_present():
     assert constants.MUSIC_REGION == "cn-beijing"
     assert constants.MAX_REF_AUDIOS == 3
     assert constants.REF_AUDIO_MAX_BYTES == 25 * 1024 * 1024
-    assert constants.REF_AUDIO_MIN_BYTES == 320 * 1024
-    assert constants.REF_AUDIO_MIN_SECONDS == 10
-    assert constants.REF_AUDIO_MAX_SECONDS == 600
     assert constants.MUSIC_SAMPLE_RATE == 44100
     assert constants.MP3_BITRATE == 192000

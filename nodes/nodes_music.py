@@ -18,6 +18,8 @@ import av
 import numpy as np
 import torch
 
+import comfy.audio
+
 from comfy_api.latest import io
 
 from . import audio_utils, client, config
@@ -73,9 +75,7 @@ def decode_audio(data: bytes) -> dict:
         samples = samples[None, :]
     waveform = torch.from_numpy(samples).float()
     if sample_rate != MUSIC_SAMPLE_RATE:
-        waveform = torch.nn.functional.interpolate(
-            waveform[None], size=int(waveform.shape[-1] * MUSIC_SAMPLE_RATE / sample_rate)
-        )[0]
+        waveform = comfy.audio.resample(waveform, sample_rate, MUSIC_SAMPLE_RATE)
         sample_rate = MUSIC_SAMPLE_RATE
     return {"waveform": waveform[None], "sample_rate": sample_rate}
 
