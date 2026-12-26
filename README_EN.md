@@ -32,6 +32,7 @@ videos, 10 audios).
 | **HappyWan Query Task** | Fetch one task by id and wait for its video |
 | **HappyWan Task List** | Browse, auto-refresh, and cancel queued tasks, outside the ComfyUI queue |
 | **Bailian LLM** | Calls Model Studio's OpenAI-compatible chat endpoint and returns text, for turning a user prompt into a video prompt or describing an image. Supports up to 5 images for vision models; its model dropdown lists only text and vision models (any id can still be typed) |
+| **HappyShrimp Music** | Generate a song with HappyShrimp 2.0: text-to-music (model-written lyrics), custom lyrics, or reference-audio cover / edit. Outputs `AUDIO`, lyrics, per-line timings (JSON), and an SRT subtitle |
 
 Other features:
 
@@ -41,6 +42,32 @@ Other features:
 - Reference media: images / audio can come from local ComfyUI nodes, a public URL,
   or an `oss://` reference; **a reference video can only be a public URL or an
   `oss://` reference string passed from a text node** (Load Video is not supported)
+
+## HappyShrimp music generation
+
+**HappyShrimp Music** generates a song with HappyShrimp 2.0 and returns it as a
+ComfyUI `AUDIO` value, so it can go to `SaveAudio` or feed a HappyWan node as
+reference audio. One node covers all three usages, distinguished by the
+combination of `prompt`, `lyrics`, and `ref_audios`:
+
+| Usage | How to fill it in |
+|---|---|
+| Text-to-music (model writes lyrics) | `prompt` only |
+| Text-to-music (custom lyrics) | `prompt` + `lyrics` (optional `title`); the lyrics are sung verbatim, not rewritten |
+| Reference-to-music / music edit | `prompt` + 1–3 `ref_audios`; refer to them as "audio 1", "audio 2" in the prompt |
+
+- **Duration goes in `prompt`** (10 s to 10 min); there is no separate parameter.
+- **Instrumental**: write "instrumental, no vocals" in `prompt`; no lyrics are returned.
+- **cn-beijing only**: the credential's `region` must be `cn-beijing`, otherwise the node refuses with a message.
+- **Reference audio**: 1–3 clips, MP3 / WAV, 320 KB–25 MB, 16–48 kHz, 10 s–10 min each. A ComfyUI `AUDIO` is encoded to 16-bit PCM WAV and inlined; **when the WAV exceeds 25 MB it is converted to MP3 and inlined**, and the conversion is logged in the ComfyUI console. A public URL or base64 data URI also works.
+- **Outputs**: `audio` (44.1 kHz stereo), `task_id`, `status`, `title`, `lyrics`, `timed_lyrics` (the API's per-line timings as a JSON string), and `srt` (subtitles rendered from `timed_lyrics`). For an instrumental song `lyrics` / `timed_lyrics` / `srt` are empty strings, not an error.
+- **Watermark**: `enable_aigc_watermark` defaults to off.
+
+The workflow `workflow/happyshrimp_to_audio.json` shows the full wiring: `audio`
+to `ArkSD Save Audio`, `srt` to `ArkSD Save Subtitle`, and `timed_lyrics` to
+`Preview Any`. The `srt` output can also go to a Preview as Text node to read
+the subtitles directly. The ArkSD nodes come from
+[comfyui-arksd](https://github.com/gornear/comfyui-arksd).
 
 ## Media rules
 

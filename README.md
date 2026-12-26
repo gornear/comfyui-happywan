@@ -29,6 +29,7 @@ HappyWan 支持文生视频、图生视频（首帧 / 尾帧 / 首尾帧）、�
 | **HappyWan Query Task** | 按任务 ID 查询并等待出片 |
 | **HappyWan Task List** | 浏览、自动刷新、取消排队中的任务，不经过 ComfyUI 执行队列 |
 | **Bailian LLM** | 调用百炼的 OpenAI 兼容对话接口，返回文本，可用来把用户输入转成视频提示词或描述图片。支持最多 5 张图片（视觉模型），模型下拉只列文本和视觉模型（可手填任意模型 ID） |
+| **HappyShrimp Music** | 用 HappyShrimp 2.0 生成歌曲：文生音乐（模型写词）、自定义歌词、参考音频翻唱 / 编辑。输出 `AUDIO`、歌词、逐句时间戳（JSON）和 SRT 字幕 |
 
 其他特性：
 
@@ -37,6 +38,34 @@ HappyWan 支持文生视频、图生视频（首帧 / 尾帧 / 首尾帧）、�
 - 阻塞（等待出片）与非阻塞（立即返回任务 ID）两种模式
 - 参考素材：图片 / 音频可用 ComfyUI 本地节点，也可用公网 URL 或 `oss://` 引用；
   **参考视频只能用文本节点传入的公网 URL 或 `oss://` 引用**（不支持 Load Video）
+
+## HappyShrimp 音乐生成
+
+**HappyShrimp Music** 用 HappyShrimp 2.0 生成歌曲，输出接回 ComfyUI 的 `AUDIO`
+流，可接 `SaveAudio`，也可作为 HappyWan 的参考音频。三种用法都靠同一个节点，
+由 `prompt`、`lyrics`、`ref_audios` 的组合区分：
+
+| 用法 | 怎么填 |
+|---|---|
+| 文生音乐（模型写词） | 只填 `prompt` |
+| 文生音乐（自定义歌词） | 填 `prompt` + `lyrics`（可选 `title`），歌词逐字演唱、不改写 |
+| 参考生音乐 / 音乐编辑 | 填 `prompt` + 连 1~3 个 `ref_audios`，在提示词里用「音频1」「音频2」指代 |
+
+- **时长只能写在 `prompt` 里**（10 秒 ~ 10 分钟），没有独立参数。
+- **纯音乐**：在 `prompt` 里写「纯音乐无人声」即可，此时不返回歌词。
+- **仅支持华北2（北京）**：凭证的 `region` 必须是 `cn-beijing`，否则节点会拒绝并提示。
+- **参考音频**：1~3 条，MP3 / WAV，320 KB~25 MB，16~48 kHz，单条 10 秒~10 分钟。
+  ComfyUI 的 `AUDIO` 会编码成 16-bit PCM WAV 内联；**WAV 超过 25 MB 时自动转成
+  MP3 内联**，并在 ComfyUI 控制台提示这次转换。也可直接传公网 URL 或 base64 data URI。
+- **输出**：`audio`（44.1 kHz 双声道）、`task_id`、`status`、`title`、`lyrics`、
+  `timed_lyrics`（阿里返回的逐句时间戳，JSON 字符串）、`srt`（由 `timed_lyrics`
+  转换的字幕）。纯音乐时 `lyrics` / `timed_lyrics` / `srt` 输出空字符串，不报错。
+- **水印**：`enable_aigc_watermark` 默认关闭。
+
+工作流 `workflow/happyshrimp_to_audio.json` 演示了完整接法：`audio` 接
+`ArkSD Save Audio`，`srt` 接 `ArkSD Save Subtitle`，`timed_lyrics` 接
+`Preview Any`。`srt` 也可以改接 Preview as Text 节点直接看字幕。ArkSD 节点来自
+[comfyui-arksd](https://github.com/gornear/comfyui-arksd)。
 
 ## 素材规则
 

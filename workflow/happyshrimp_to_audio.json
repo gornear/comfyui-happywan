@@ -1,0 +1,303 @@
+{
+  "id": "b1f0c2d4-7a3e-4c19-9f52-8d6e0a1b2c34",
+  "revision": 0,
+  "last_node_id": 5,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "HappyShrimp_Music",
+      "pos": [
+        -40,
+        120
+      ],
+      "size": [
+        430,
+        420
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "ref_audios.ref_audio_0",
+          "shape": 7,
+          "type": "AUDIO,STRING",
+          "link": null
+        },
+        {
+          "name": "ref_audios.ref_audio_1",
+          "shape": 7,
+          "type": "AUDIO,STRING",
+          "link": null
+        },
+        {
+          "name": "ref_audios.ref_audio_2",
+          "shape": 7,
+          "type": "AUDIO,STRING",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "task_id",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "title",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "lyrics",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "timed_lyrics",
+          "type": "STRING",
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "srt",
+          "type": "STRING",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "HappyShrimp_Music"
+      },
+      "widgets_values": [
+        "Bailian-Main",
+        "写一首轻快的中文民谣，讲毕业后第一次回学校。木吉他指弹开场，女声演唱，副歌加入钢琴与轻鼓。",
+        "",
+        "",
+        false,
+        false,
+        1800,
+        10
+      ],
+      "widgets_values_named": {
+        "api_key_name": "Bailian-Main",
+        "prompt": "写一首轻快的中文民谣，讲毕业后第一次回学校。木吉他指弹开场，女声演唱，副歌加入钢琴与轻鼓。",
+        "lyrics": "",
+        "title": "",
+        "enable_aigc_watermark": false,
+        "non_blocking": false,
+        "timeout": 1800,
+        "poll_interval": 10
+      }
+    },
+    {
+      "id": 2,
+      "type": "ArkSD_SaveAudio",
+      "pos": [
+        520,
+        60
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "file_paths",
+          "shape": 6,
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
+        "Node name for S&R": "ArkSD_SaveAudio"
+      },
+      "widgets_values": [
+        "audio/happyshrimp",
+        "mp3",
+        "V0",
+        "output"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "audio/happyshrimp",
+        "format": "mp3",
+        "format.quality": "V0",
+        "output_dir": "output"
+      }
+    },
+    {
+      "id": 3,
+      "type": "ArkSD_SaveSubtitle",
+      "pos": [
+        520,
+        240
+      ],
+      "size": [
+        340,
+        160
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "subtitles",
+          "type": "STRING",
+          "widget": {
+            "name": "subtitles"
+          },
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "file_path",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
+        "Node name for S&R": "ArkSD_SaveSubtitle"
+      },
+      "widgets_values": [
+        "",
+        "subtitle/happyshrimp",
+        "srt",
+        "output"
+      ],
+      "widgets_values_named": {
+        "subtitles": "",
+        "filename_prefix": "subtitle/happyshrimp",
+        "format": "srt",
+        "output_dir": "output"
+      }
+    },
+    {
+      "id": 4,
+      "type": "PreviewAny",
+      "pos": [
+        520,
+        460
+      ],
+      "size": [
+        340,
+        200
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 5,
+      "type": "Note",
+      "pos": [
+        520,
+        700
+      ],
+      "size": [
+        430,
+        220
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "The 'srt' output can go to an ArkSD Save Subtitle node (shown here), or to a Preview as Text node if you just want to read the subtitles in the UI.\n\nThe ArkSD nodes come from comfyui-arksd, a separate custom node pack:\nhttps://github.com/gornear/comfyui-arksd\n\nThe 'timed_lyrics' output is the API's per-line timing array as JSON, and is shown here through a Preview Any node. The HappyShrimp node itself needs no other custom node pack."
+      ],
+      "widgets_values_named": {
+        "text": "The 'srt' output can go to an ArkSD Save Subtitle node (shown here), or to a Preview as Text node if you just want to read the subtitles in the UI.\n\nThe ArkSD nodes come from comfyui-arksd, a separate custom node pack:\nhttps://github.com/gornear/comfyui-arksd\n\nThe 'timed_lyrics' output is the API's per-line timing array as JSON, and is shown here through a Preview Any node. The HappyShrimp node itself needs no other custom node pack."
+      },
+      "color": "#322",
+      "bgcolor": "#533"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "AUDIO"
+    ],
+    [
+      2,
+      1,
+      6,
+      3,
+      0,
+      "STRING"
+    ],
+    [
+      4,
+      1,
+      5,
+      4,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.9,
+      "offset": [
+        200,
+        100
+      ]
+    },
+    "frontendVersion": "1.58.5"
+  },
+  "version": 0.4
+}
