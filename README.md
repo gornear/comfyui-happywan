@@ -67,11 +67,12 @@ HappyWan 支持文生视频、图生视频（首帧 / 尾帧 / 首尾帧）、�
 `Preview Any`。`srt` 也可以改接 Preview as Text 节点直接看字幕。ArkSD 节点来自
 [comfyui-arksd](https://github.com/gornear/comfyui-arksd)。
 
-工作流还接了一个 **Bailian LLM** 节点：你在 `User Input` 里写想要的效果，
-`System Prompt` 里内置了一套 HappyShrimp 音乐提示词架构师规则（曲风 + 主题 +
-人声与编曲、分段描述、音频1/音频2 指代等），LLM 生成可直接用的音乐提示词，
-经 `Music Prompt` 预览后喂给 HappyShrimp 节点。想自己写提示词时，断开这条连线
-即可。
+工作流还接了两个 **Bailian LLM** 节点：你在 `User Input` 里写想要的效果，
+一个 LLM 按 `System Prompt` 里的 HappyShrimp 音乐提示词架构师规则（曲风 + 主题 +
+人声与编曲、分段描述、音频1/音频2 指代等）生成音乐提示词，经 `Music Prompt`
+预览后喂给 HappyShrimp 节点的 `prompt`；另一个 LLM 按 `Lyrics System Prompt`
+里的歌词作家规则生成歌词，经 `Lyrics` 预览后喂给 `lyrics`。想自己写提示词或
+歌词时，断开对应连线即可；`lyrics` 留空则由模型作词。
 
 ## 素材规则
 

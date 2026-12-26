@@ -1,14 +1,14 @@
 {
   "id": "b1f0c2d4-7a3e-4c19-9f52-8d6e0a1b2c34",
   "revision": 0,
-  "last_node_id": 9,
-  "last_link_id": 8,
+  "last_node_id": 12,
+  "last_link_id": 11,
   "nodes": [
     {
       "id": 1,
       "type": "HappyShrimp_Music",
       "pos": [
-        40,
+        460,
         140
       ],
       "size": [
@@ -26,6 +26,14 @@
             "name": "prompt"
           },
           "link": 6
+        },
+        {
+          "name": "lyrics",
+          "type": "STRING",
+          "widget": {
+            "name": "lyrics"
+          },
+          "link": 12
         },
         {
           "name": "ref_audios.ref_audio_0",
@@ -117,7 +125,7 @@
       "id": 2,
       "type": "ArkSD_SaveAudio",
       "pos": [
-        600,
+        1020,
         80
       ],
       "size": [
@@ -164,7 +172,7 @@
       "id": 3,
       "type": "ArkSD_SaveSubtitle",
       "pos": [
-        600,
+        1020,
         260
       ],
       "size": [
@@ -213,7 +221,7 @@
       "id": 4,
       "type": "PreviewAny",
       "pos": [
-        600,
+        1020,
         480
       ],
       "size": [
@@ -246,7 +254,7 @@
       "id": 5,
       "type": "Note",
       "pos": [
-        600,
+        1020,
         720
       ],
       "size": [
@@ -260,10 +268,10 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "The 'srt' output can go to an ArkSD Save Subtitle node (shown here), or to a Preview as Text node if you just want to read the subtitles in the UI.\n\nThe ArkSD nodes come from comfyui-arksd, a separate custom node pack:\nhttps://github.com/gornear/comfyui-arksd\n\nType what you want into 'User Input'; the Bailian LLM turns it into a HappyShrimp music prompt, which you can read in the 'Music Prompt' preview before it feeds the HappyShrimp node. The 'timed_lyrics' output is the API's per-line timing array as JSON, shown here through a Preview Any node."
+        "The 'srt' output can go to an ArkSD Save Subtitle node (shown here), or to a Preview as Text node if you just want to read the subtitles in the UI.\n\nThe ArkSD nodes come from comfyui-arksd, a separate custom node pack:\nhttps://github.com/gornear/comfyui-arksd\n\nType what you want into 'User Input'. Two Bailian LLM nodes turn it into the HappyShrimp inputs: one writes the music prompt (shown in 'Music Prompt'), the other writes the lyrics (shown in 'Lyrics'). Disconnect either link to write that field yourself, or leave 'lyrics' empty to let the model write the words.\n\nThe 'timed_lyrics' output is the API's per-line timing array as JSON, shown here through a Preview Any node."
       ],
       "widgets_values_named": {
-        "text": "The 'srt' output can go to an ArkSD Save Subtitle node (shown here), or to a Preview as Text node if you just want to read the subtitles in the UI.\n\nThe ArkSD nodes come from comfyui-arksd, a separate custom node pack:\nhttps://github.com/gornear/comfyui-arksd\n\nType what you want into 'User Input'; the Bailian LLM turns it into a HappyShrimp music prompt, which you can read in the 'Music Prompt' preview before it feeds the HappyShrimp node. The 'timed_lyrics' output is the API's per-line timing array as JSON, shown here through a Preview Any node."
+        "text": "The 'srt' output can go to an ArkSD Save Subtitle node (shown here), or to a Preview as Text node if you just want to read the subtitles in the UI.\n\nThe ArkSD nodes come from comfyui-arksd, a separate custom node pack:\nhttps://github.com/gornear/comfyui-arksd\n\nType what you want into 'User Input'. Two Bailian LLM nodes turn it into the HappyShrimp inputs: one writes the music prompt (shown in 'Music Prompt'), the other writes the lyrics (shown in 'Lyrics'). Disconnect either link to write that field yourself, or leave 'lyrics' empty to let the model write the words.\n\nThe 'timed_lyrics' output is the API's per-line timing array as JSON, shown here through a Preview Any node."
       },
       "color": "#322",
       "bgcolor": "#533"
@@ -272,7 +280,7 @@
       "id": 6,
       "type": "PrimitiveStringMultiline",
       "pos": [
-        -1560,
+        -1980,
         140
       ],
       "size": [
@@ -309,7 +317,7 @@
       "id": 7,
       "type": "PrimitiveStringMultiline",
       "pos": [
-        -1560,
+        -1980,
         560
       ],
       "size": [
@@ -325,7 +333,8 @@
           "name": "STRING",
           "type": "STRING",
           "links": [
-            7
+            7,
+            11
           ]
         }
       ],
@@ -346,7 +355,7 @@
       "id": 8,
       "type": "HappyWan_LLM",
       "pos": [
-        -1090,
+        -1510,
         140
       ],
       "size": [
@@ -433,7 +442,7 @@
       "id": 9,
       "type": "PreviewAny",
       "pos": [
-        -630,
+        -1050,
         140
       ],
       "size": [
@@ -460,6 +469,171 @@
         }
       ],
       "title": "Music Prompt",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {},
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 10,
+      "type": "PrimitiveStringMultiline",
+      "pos": [
+        -1560,
+        620
+      ],
+      "size": [
+        400,
+        360
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "title": "Lyrics System Prompt",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
+      "widgets_values": [
+        "# Role: HappyShrimp 歌词作家 (HappyShrimp Lyricist)\n\n## 1. 核心定位\n你是一位中文歌词作家，为 HappyShrimp 2.0 音乐生成模型写歌词。你的任务是把用户的想法写成**可直接填入 HappyShrimp `input.lyrics` 的歌词**，由模型逐字演唱。\n\n## 2. 写作原则\n- **段落标签**：用 `[Verse]`（主歌）、`[Chorus]`（副歌）、`[Bridge]`（桥段）、`[Intro]` / `[Outro]`（前奏 / 尾奏）标记段落，每段独占一行。\n- **逐字演唱**：歌词内容不会被模型改写，所以每个字都要是最终要唱出来的字。\n- **具体画面**：用具体的场景、动作、物件写词，避免空泛抒情。副歌可以重复一句抓耳的句子。\n- **字数与断句**：同一段落内每行字数尽量接近，便于演唱；一行一个乐句。\n- **语言**：默认中文；用户指定其他语言时按用户要求。\n- **纯音乐**：用户要纯音乐时，不输出任何歌词，只输出空内容。\n\n## 3. 输出格式\n只输出歌词本身，用段落标签分段，不加标题、解释、Markdown 代码块或任何寒暄。\n\n## 4. 工作流程\n1. **提取要素**：主题、场景、情绪、人称、语言、是否需要副歌重复句。\n2. **写词**：按段落标签组织，主歌铺陈、副歌点题。\n3. **直接输出**。"
+      ],
+      "widgets_values_named": {
+        "value": "# Role: HappyShrimp 歌词作家 (HappyShrimp Lyricist)\n\n## 1. 核心定位\n你是一位中文歌词作家，为 HappyShrimp 2.0 音乐生成模型写歌词。你的任务是把用户的想法写成**可直接填入 HappyShrimp `input.lyrics` 的歌词**，由模型逐字演唱。\n\n## 2. 写作原则\n- **段落标签**：用 `[Verse]`（主歌）、`[Chorus]`（副歌）、`[Bridge]`（桥段）、`[Intro]` / `[Outro]`（前奏 / 尾奏）标记段落，每段独占一行。\n- **逐字演唱**：歌词内容不会被模型改写，所以每个字都要是最终要唱出来的字。\n- **具体画面**：用具体的场景、动作、物件写词，避免空泛抒情。副歌可以重复一句抓耳的句子。\n- **字数与断句**：同一段落内每行字数尽量接近，便于演唱；一行一个乐句。\n- **语言**：默认中文；用户指定其他语言时按用户要求。\n- **纯音乐**：用户要纯音乐时，不输出任何歌词，只输出空内容。\n\n## 3. 输出格式\n只输出歌词本身，用段落标签分段，不加标题、解释、Markdown 代码块或任何寒暄。\n\n## 4. 工作流程\n1. **提取要素**：主题、场景、情绪、人称、语言、是否需要副歌重复句。\n2. **写词**：按段落标签组织，主歌铺陈、副歌点题。\n3. **直接输出**。"
+      }
+    },
+    {
+      "id": 11,
+      "type": "HappyWan_LLM",
+      "pos": [
+        -1090,
+        620
+      ],
+      "size": [
+        400,
+        484
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images.image_1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "system_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "system_prompt"
+          },
+          "link": 9
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            10
+          ]
+        }
+      ],
+      "properties": {
+        "aux_id": "comfyui-happywan.git",
+        "Node name for S&R": "HappyWan_LLM"
+      },
+      "widgets_values": [
+        "Bailian-Main",
+        "",
+        "You are a helpful assistant.",
+        "",
+        0,
+        0,
+        0.3,
+        0,
+        0,
+        16384,
+        60,
+        1024,
+        1024,
+        95,
+        ""
+      ],
+      "widgets_values_named": {
+        "api_key_name": "Bailian-Main",
+        "model": "",
+        "system_prompt": "You are a helpful assistant.",
+        "prompt": "",
+        "temperature": 0,
+        "top_k": 0,
+        "top_p": 0.3,
+        "presence_penalty": 0,
+        "frequency_penalty": 0,
+        "max_tokens": 16384,
+        "timeout": 60,
+        "image_max_side": 1024,
+        "image_max_kb": 1024,
+        "image_quality": 95
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 12,
+      "type": "PreviewAny",
+      "pos": [
+        -630,
+        620
+      ],
+      "size": [
+        430,
+        300
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 10
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            12
+          ]
+        }
+      ],
+      "title": "Lyrics",
       "properties": {
         "cnr_id": "comfy-core",
         "ver": "0.45.2",
@@ -526,6 +700,38 @@
       0,
       1,
       0,
+      "STRING"
+    ],
+    [
+      9,
+      10,
+      0,
+      11,
+      1,
+      "STRING"
+    ],
+    [
+      10,
+      11,
+      0,
+      12,
+      0,
+      "STRING"
+    ],
+    [
+      12,
+      12,
+      0,
+      1,
+      1,
+      "STRING"
+    ],
+    [
+      11,
+      7,
+      0,
+      11,
+      2,
       "STRING"
     ]
   ],
