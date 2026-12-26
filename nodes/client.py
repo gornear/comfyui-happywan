@@ -31,6 +31,9 @@ TERMINAL_STATUSES = {"SUCCEEDED", "FAILED", "CANCELED", "UNKNOWN"}
 # How many consecutive network errors a poll may hit before the wait gives up.
 MAX_NETWORK_RETRIES = 5
 
+# How long to wait between submission retries after a network error.
+CREATE_RETRY_DELAY = 2.0
+
 
 class HappyWanError(Exception):
     """An error returned by the Model Studio API, or a failure talking to it."""
@@ -79,26 +82,48 @@ async def _request(method: str, url: str, api_key: str, **kwargs) -> dict:
     return response.json()
 
 
+async def _post_create(url: str, api_key: str, body: dict) -> dict:
+    """POST a create-task request, retrying a transient network error.
+
+    A single connect timeout must not abort a submission the way it would a
+    poll: the task was never created, so retrying is safe and the alternative
+    is losing the whole workflow to a momentary network hiccup.
+    """
+    last_error: HappyWanError | None = None
+    for attempt in range(1, MAX_NETWORK_RETRIES + 1):
+        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as http:
+            try:
+                response = await http.request(
+                    "POST",
+                    url,
+                    headers={**_headers(api_key), "X-DashScope-Async": "enable"},
+                    json=body,
+                )
+            except httpx.HTTPError as exc:
+                last_error = HappyWanError("NetworkError", f"POST {url} failed: {exc}")
+                LOGGER.warning(
+                    "[HappyWan] create attempt %d/%d failed: %s",
+                    attempt,
+                    MAX_NETWORK_RETRIES,
+                    exc,
+                )
+                if attempt < MAX_NETWORK_RETRIES:
+                    await asyncio.sleep(CREATE_RETRY_DELAY)
+                continue
+        if response.status_code >= 400:
+            try:
+                payload = response.json()
+            except ValueError:
+                payload = {"output": {"code": f"HTTP{response.status_code}", "message": response.text}}
+            raise HappyWanError.from_response(response.status_code, payload)
+        return response.json()
+    raise last_error
+
+
 async def create_task(api_key: str, workspace_id: str, region: str, body: dict) -> str:
     """Create a generation task and return its id."""
     url = f"{base_url(workspace_id, region)}{CREATE_PATH}"
-    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as http:
-        try:
-            response = await http.request(
-                "POST",
-                url,
-                headers={**_headers(api_key), "X-DashScope-Async": "enable"},
-                json=body,
-            )
-        except httpx.HTTPError as exc:
-            raise HappyWanError("NetworkError", f"POST {url} failed: {exc}") from exc
-    if response.status_code >= 400:
-        try:
-            payload = response.json()
-        except ValueError:
-            payload = {"output": {"code": f"HTTP{response.status_code}", "message": response.text}}
-        raise HappyWanError.from_response(response.status_code, payload)
-    payload = response.json()
+    payload = await _post_create(url, api_key, body)
     task_id = (payload.get("output") or {}).get("task_id")
     if not task_id:
         raise HappyWanError("MissingTaskId", f"Create task response had no task_id: {payload}")
@@ -109,23 +134,7 @@ async def create_task(api_key: str, workspace_id: str, region: str, body: dict) 
 async def create_music_task(api_key: str, workspace_id: str, region: str, body: dict) -> str:
     """Create a HappyShrimp music task and return its id."""
     url = f"{base_url(workspace_id, region)}{MUSIC_CREATE_PATH}"
-    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as http:
-        try:
-            response = await http.request(
-                "POST",
-                url,
-                headers={**_headers(api_key), "X-DashScope-Async": "enable"},
-                json=body,
-            )
-        except httpx.HTTPError as exc:
-            raise HappyWanError("NetworkError", f"POST {url} failed: {exc}") from exc
-    if response.status_code >= 400:
-        try:
-            payload = response.json()
-        except ValueError:
-            payload = {"output": {"code": f"HTTP{response.status_code}", "message": response.text}}
-        raise HappyWanError.from_response(response.status_code, payload)
-    payload = response.json()
+    payload = await _post_create(url, api_key, body)
     task_id = (payload.get("output") or {}).get("task_id")
     if not task_id:
         raise HappyWanError("MissingTaskId", f"Create music task response had no task_id: {payload}")

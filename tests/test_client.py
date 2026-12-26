@@ -165,3 +165,61 @@ def test_create_music_task_posts_to_the_music_path_with_async_header(monkeypatch
     assert task_id == "t1"
     assert captured["url"].endswith(client.MUSIC_CREATE_PATH)
     assert captured["headers"]["X-DashScope-Async"] == "enable"
+
+
+def test_create_music_task_retries_a_transient_network_error(monkeypatch):
+    import asyncio
+    import httpx
+
+    calls = {"n": 0}
+
+    class FakeResponse:
+        status_code = 200
+        content = b'{"output": {"task_id": "t1"}}'
+
+        def json(self):
+            return {"output": {"task_id": "t1"}}
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def request(self, method, url, headers=None, **kw):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise httpx.ConnectTimeout("connect timed out")
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: FakeClient())
+    monkeypatch.setattr(client, "CREATE_RETRY_DELAY", 0.01)
+    task_id = asyncio.run(
+        client.create_music_task("k", "ws", "cn-beijing", {"model": "happyshrimp-2.0"})
+    )
+    assert task_id == "t1"
+    assert calls["n"] == 2
+
+
+def test_create_music_task_gives_up_after_repeated_network_errors(monkeypatch):
+    import asyncio
+    import httpx
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def request(self, method, url, headers=None, **kw):
+            raise httpx.ConnectTimeout("connect timed out")
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: FakeClient())
+    monkeypatch.setattr(client, "CREATE_RETRY_DELAY", 0.01)
+    with pytest.raises(client.HappyWanError) as exc:
+        asyncio.run(
+            client.create_music_task("k", "ws", "cn-beijing", {"model": "happyshrimp-2.0"})
+        )
+    assert exc.value.code == "NetworkError"
