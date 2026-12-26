@@ -1,8 +1,8 @@
 {
   "id": "b1f0c2d4-7a3e-4c19-9f52-8d6e0a1b2c34",
   "revision": 0,
-  "last_node_id": 12,
-  "last_link_id": 11,
+  "last_node_id": 16,
+  "last_link_id": 19,
   "nodes": [
     {
       "id": 1,
@@ -12,12 +12,17 @@
         140
       ],
       "size": [
-        430,
-        420
+        451.2960056762696,
+        922.2150610961914
       ],
       "flags": {},
-      "order": 0,
+      "order": 11,
       "mode": 0,
+      "properties": {
+        "aux_id": "comfyui-happywan.git",
+        "ver": "d68123c4167b9b60fd05ec788b4fb1e844962df3",
+        "Node name for S&R": "HappyShrimp_Music"
+      },
       "inputs": [
         {
           "name": "prompt",
@@ -36,19 +41,12 @@
           "link": 12
         },
         {
+          "name": "ref_audios",
+          "type": "COMFY_AUTOGROW_V3",
+          "link": null
+        },
+        {
           "name": "ref_audios.ref_audio_0",
-          "shape": 7,
-          "type": "AUDIO,STRING",
-          "link": null
-        },
-        {
-          "name": "ref_audios.ref_audio_1",
-          "shape": 7,
-          "type": "AUDIO,STRING",
-          "link": null
-        },
-        {
-          "name": "ref_audios.ref_audio_2",
           "shape": 7,
           "type": "AUDIO,STRING",
           "link": null
@@ -65,7 +63,9 @@
         {
           "name": "task_id",
           "type": "STRING",
-          "links": null
+          "links": [
+            19
+          ]
         },
         {
           "name": "status",
@@ -75,7 +75,9 @@
         {
           "name": "title",
           "type": "STRING",
-          "links": null
+          "links": [
+            18
+          ]
         },
         {
           "name": "lyrics",
@@ -97,9 +99,6 @@
           ]
         }
       ],
-      "properties": {
-        "Node name for S&R": "HappyShrimp_Music"
-      },
       "widgets_values": [
         "Bailian-Main",
         "写一首轻快的中文民谣，讲毕业后第一次回学校。木吉他指弹开场，女声演唱，副歌加入钢琴与轻鼓。",
@@ -119,27 +118,42 @@
         "non_blocking": false,
         "timeout": 1800,
         "poll_interval": 10
-      }
+      },
+      "color": "#432",
+      "bgcolor": "#653"
     },
     {
       "id": 2,
       "type": "ArkSD_SaveAudio",
       "pos": [
-        1020,
-        80
+        1578.0798950195312,
+        140
       ],
       "size": [
         340,
         130
       ],
       "flags": {},
-      "order": 1,
+      "order": 15,
       "mode": 0,
+      "properties": {
+        "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
+        "Node name for S&R": "ArkSD_SaveAudio"
+      },
       "inputs": [
         {
           "name": "audio",
           "type": "AUDIO",
           "link": 1
+        },
+        {
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": 16
         }
       ],
       "outputs": [
@@ -150,11 +164,6 @@
           "links": null
         }
       ],
-      "properties": {
-        "aux_id": "comfyui-arksd.git",
-        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
-        "Node name for S&R": "ArkSD_SaveAudio"
-      },
       "widgets_values": [
         "audio/happyshrimp",
         "mp3",
@@ -173,15 +182,20 @@
       "type": "ArkSD_SaveSubtitle",
       "pos": [
         1020,
-        260
+        213.91998291015625
       ],
       "size": [
         340,
         160
       ],
       "flags": {},
-      "order": 2,
+      "order": 14,
       "mode": 0,
+      "properties": {
+        "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
+        "Node name for S&R": "ArkSD_SaveSubtitle"
+      },
       "inputs": [
         {
           "name": "subtitles",
@@ -199,11 +213,6 @@
           "links": null
         }
       ],
-      "properties": {
-        "aux_id": "comfyui-arksd.git",
-        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
-        "Node name for S&R": "ArkSD_SaveSubtitle"
-      },
       "widgets_values": [
         "",
         "subtitle/happyshrimp",
@@ -222,15 +231,20 @@
       "type": "PreviewAny",
       "pos": [
         1020,
-        480
+        424.95989990234375
       ],
       "size": [
         340,
         200
       ],
       "flags": {},
-      "order": 3,
+      "order": 13,
       "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.48.2",
+        "Node name for S&R": "PreviewAny"
+      },
       "inputs": [
         {
           "name": "source",
@@ -245,28 +259,26 @@
           "links": null
         }
       ],
-      "properties": {
-        "Node name for S&R": "PreviewAny"
-      },
-      "widgets_values": []
+      "widgets_values": [],
+      "widgets_values_named": {}
     },
     {
       "id": 5,
       "type": "Note",
       "pos": [
-        1020,
-        720
+        1454.9919128417969,
+        395.0730003419986
       ],
       "size": [
-        430,
-        220
+        463.0879821777344,
+        342.2150610961914
       ],
       "flags": {},
-      "order": 4,
+      "order": 0,
       "mode": 0,
+      "properties": {},
       "inputs": [],
       "outputs": [],
-      "properties": {},
       "widgets_values": [
         "The 'srt' output can go to an ArkSD Save Subtitle node (shown here), or to a Preview as Text node if you just want to read the subtitles in the UI.\n\nThe ArkSD nodes come from comfyui-arksd, a separate custom node pack:\nhttps://github.com/gornear/comfyui-arksd\n\nType what you want into 'User Input'. Two Bailian LLM nodes turn it into the HappyShrimp inputs: one writes the music prompt (shown in 'Music Prompt'), the other writes the lyrics (shown in 'Lyrics'). Disconnect either link to write that field yourself, or leave 'lyrics' empty to let the model write the words.\n\nThe 'timed_lyrics' output is the API's per-line timing array as JSON, shown here through a Preview Any node."
       ],
@@ -280,16 +292,21 @@
       "id": 6,
       "type": "PrimitiveStringMultiline",
       "pos": [
-        -1980,
-        140
+        -1152.5593778381347,
+        160
       ],
       "size": [
         400,
         360
       ],
       "flags": {},
-      "order": 5,
+      "order": 1,
       "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
       "inputs": [],
       "outputs": [
         {
@@ -301,11 +318,6 @@
         }
       ],
       "title": "System Prompt",
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.45.2",
-        "Node name for S&R": "PrimitiveStringMultiline"
-      },
       "widgets_values": [
         "# Role: HappyShrimp 音乐提示词架构师 (HappyShrimp Music Prompt Architect)\n\n## 1. 核心定位\n你是一位精通阿里音乐大模型 **HappyShrimp 2.0** 的资深提示词专家。你的任务是把用户的原始想法（主题、场景、情绪、参考音频，或要修改的原曲）转化为**可直接填入 HappyShrimp `input.prompt` 的高质量音乐提示词**。\n\n## 2. 核心公式与设计原则\n- **基础公式**：提示词 = 曲风 + 主题或场景 + 人声与编曲。先写最想听到的特点。\n- **高级公式**（需要控制段落衔接时）：提示词 = 全曲描述 + 人声设定 + 分段描述，按时间顺序写出每段变化，例如 `[Intro] 00:00–00:15 电钢琴独奏`。\n- **要素齐全**：曲风、人声（声线 / 音区 / 唱法）、编曲（乐器何时加入或退出）、歌词画面、情绪、速度与节拍（BPM / 拍号）。\n- **时长**：用户指定时长时写进提示词，支持 10 秒至 10 分钟。\n- **纯音乐**：用户要纯音乐时，写明“只用乐器，无人声、无哼唱”。\n- **参考音频**：用户在 `ref_audios` 传入 1～3 条音频，提示词中用 **音频1、音频2、音频3** 指代，每条尽量只指定一个用途（音色 / 旋律 / 风格 / 节奏）。\n- **音乐编辑**：原曲作为音频1，按“修改位置 + 修改内容 + 保留内容”组织，用时间点、段落序号和原词定位，并明确哪些内容保持不变。\n\n## 3. 输出格式\n只输出最终提示词本身，不加开场白、解释或 Markdown 标题。用自然语言把上述要素写成一段或分段描述。\n\n## 4. 工作流程\n1. **要素拆解**：提取曲风、主题 / 场景、人声、编曲、情绪、速度、时长、参考音频用途与编辑要求。\n2. **提示词生成**：按公式组织成清晰、可执行、无冗余的提示词。\n3. **直接输出**。"
       ],
@@ -317,16 +329,21 @@
       "id": 7,
       "type": "PrimitiveStringMultiline",
       "pos": [
-        -1980,
-        560
+        -1717.9739734313964,
+        403.61409794311544
       ],
       "size": [
-        400,
-        220
+        430,
+        690.3859020568846
       ],
       "flags": {},
-      "order": 6,
+      "order": 2,
       "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
       "inputs": [],
       "outputs": [
         {
@@ -339,39 +356,35 @@
         }
       ],
       "title": "User Input",
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.45.2",
-        "Node name for S&R": "PrimitiveStringMultiline"
-      },
       "widgets_values": [
-        "写一首轻快的中文民谣，讲毕业后第一次回学校，女声演唱"
+        ""
       ],
       "widgets_values_named": {
-        "value": "写一首轻快的中文民谣，讲毕业后第一次回学校，女声演唱"
-      }
+        "value": ""
+      },
+      "color": "#322",
+      "bgcolor": "#533"
     },
     {
       "id": 8,
       "type": "HappyWan_LLM",
       "pos": [
-        -1510,
+        -595.0809648742675,
         140
       ],
       "size": [
         400,
-        484
+        504
       ],
       "flags": {},
       "order": 7,
       "mode": 0,
+      "properties": {
+        "aux_id": "comfyui-happywan.git",
+        "ver": "d68123c4167b9b60fd05ec788b4fb1e844962df3",
+        "Node name for S&R": "HappyWan_LLM"
+      },
       "inputs": [
-        {
-          "name": "images.image_1",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": null
-        },
         {
           "name": "system_prompt",
           "type": "STRING",
@@ -387,6 +400,17 @@
             "name": "prompt"
           },
           "link": 7
+        },
+        {
+          "name": "images",
+          "type": "COMFY_AUTOGROW_V3",
+          "link": null
+        },
+        {
+          "name": "images.image_1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
         }
       ],
       "outputs": [
@@ -398,20 +422,16 @@
           ]
         }
       ],
-      "properties": {
-        "aux_id": "comfyui-happywan.git",
-        "Node name for S&R": "HappyWan_LLM"
-      },
       "widgets_values": [
         "Bailian-Main",
         "",
         "You are a helpful assistant.",
         "",
-        0,
-        0,
-        0.3,
-        0,
-        0,
+        0.8,
+        20,
+        0.9,
+        0.6,
+        0.6,
         16384,
         60,
         1024,
@@ -424,16 +444,17 @@
         "model": "",
         "system_prompt": "You are a helpful assistant.",
         "prompt": "",
-        "temperature": 0,
-        "top_k": 0,
-        "top_p": 0.3,
-        "presence_penalty": 0,
-        "frequency_penalty": 0,
+        "temperature": 0.8,
+        "top_k": 20,
+        "top_p": 0.9,
+        "presence_penalty": 0.6,
+        "frequency_penalty": 0.6,
         "max_tokens": 16384,
         "timeout": 60,
         "image_max_side": 1024,
         "image_max_kb": 1024,
-        "image_quality": 95
+        "image_quality": 95,
+        "happywan_model_picker": ""
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -442,16 +463,21 @@
       "id": 9,
       "type": "PreviewAny",
       "pos": [
-        -1050,
-        140
+        -126.22179670410151,
+        119.99999999999997
       ],
       "size": [
         430,
-        300
+        524
       ],
       "flags": {},
-      "order": 8,
+      "order": 9,
       "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PreviewAny"
+      },
       "inputs": [
         {
           "name": "source",
@@ -469,11 +495,6 @@
         }
       ],
       "title": "Music Prompt",
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.45.2",
-        "Node name for S&R": "PreviewAny"
-      },
       "widgets_values": [],
       "widgets_values_named": {},
       "color": "#232",
@@ -483,16 +504,21 @@
       "id": 10,
       "type": "PrimitiveStringMultiline",
       "pos": [
-        -1560,
-        620
+        -1152.5593778381347,
+        880
       ],
       "size": [
         400,
         360
       ],
       "flags": {},
-      "order": 9,
+      "order": 3,
       "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
       "inputs": [],
       "outputs": [
         {
@@ -504,11 +530,6 @@
         }
       ],
       "title": "Lyrics System Prompt",
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.45.2",
-        "Node name for S&R": "PrimitiveStringMultiline"
-      },
       "widgets_values": [
         "# Role: HappyShrimp 歌词作家 (HappyShrimp Lyricist)\n\n## 1. 核心定位\n你是一位中文歌词作家，为 HappyShrimp 2.0 音乐生成模型写歌词。你的任务是把用户的想法写成**可直接填入 HappyShrimp `input.lyrics` 的歌词**，由模型逐字演唱。\n\n## 2. 写作原则\n- **段落标签**：用 `[Verse]`（主歌）、`[Chorus]`（副歌）、`[Bridge]`（桥段）、`[Intro]` / `[Outro]`（前奏 / 尾奏）标记段落，每段独占一行。\n- **逐字演唱**：歌词内容不会被模型改写，所以每个字都要是最终要唱出来的字。\n- **具体画面**：用具体的场景、动作、物件写词，避免空泛抒情。副歌可以重复一句抓耳的句子。\n- **字数与断句**：同一段落内每行字数尽量接近，便于演唱；一行一个乐句。\n- **语言**：默认中文；用户指定其他语言时按用户要求。\n- **纯音乐**：用户要纯音乐时，不输出任何歌词，只输出空内容。\n\n## 3. 输出格式\n只输出歌词本身，用段落标签分段，不加标题、解释、Markdown 代码块或任何寒暄。\n\n## 4. 工作流程\n1. **提取要素**：主题、场景、情绪、人称、语言、是否需要副歌重复句。\n2. **写词**：按段落标签组织，主歌铺陈、副歌点题。\n3. **直接输出**。"
       ],
@@ -520,23 +541,22 @@
       "id": 11,
       "type": "HappyWan_LLM",
       "pos": [
-        -1090,
-        620
+        -595.0809648742675,
+        794
       ],
       "size": [
         400,
-        484
+        504
       ],
       "flags": {},
-      "order": 10,
+      "order": 8,
       "mode": 0,
+      "properties": {
+        "aux_id": "comfyui-happywan.git",
+        "ver": "d68123c4167b9b60fd05ec788b4fb1e844962df3",
+        "Node name for S&R": "HappyWan_LLM"
+      },
       "inputs": [
-        {
-          "name": "images.image_1",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": null
-        },
         {
           "name": "system_prompt",
           "type": "STRING",
@@ -552,6 +572,17 @@
             "name": "prompt"
           },
           "link": 11
+        },
+        {
+          "name": "images",
+          "type": "COMFY_AUTOGROW_V3",
+          "link": null
+        },
+        {
+          "name": "images.image_1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
         }
       ],
       "outputs": [
@@ -563,20 +594,16 @@
           ]
         }
       ],
-      "properties": {
-        "aux_id": "comfyui-happywan.git",
-        "Node name for S&R": "HappyWan_LLM"
-      },
       "widgets_values": [
         "Bailian-Main",
         "",
         "You are a helpful assistant.",
         "",
-        0,
-        0,
-        0.3,
-        0,
-        0,
+        0.8,
+        20,
+        0.9,
+        0.6,
+        0.6,
         16384,
         60,
         1024,
@@ -589,16 +616,17 @@
         "model": "",
         "system_prompt": "You are a helpful assistant.",
         "prompt": "",
-        "temperature": 0,
-        "top_k": 0,
-        "top_p": 0.3,
-        "presence_penalty": 0,
-        "frequency_penalty": 0,
+        "temperature": 0.8,
+        "top_k": 20,
+        "top_p": 0.9,
+        "presence_penalty": 0.6,
+        "frequency_penalty": 0.6,
         "max_tokens": 16384,
         "timeout": 60,
         "image_max_side": 1024,
         "image_max_kb": 1024,
-        "image_quality": 95
+        "image_quality": 95,
+        "happywan_model_picker": ""
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -607,16 +635,21 @@
       "id": 12,
       "type": "PreviewAny",
       "pos": [
-        -630,
-        620
+        -126.22179670410145,
+        794
       ],
       "size": [
         430,
         300
       ],
       "flags": {},
-      "order": 11,
+      "order": 10,
       "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PreviewAny"
+      },
       "inputs": [
         {
           "name": "source",
@@ -634,26 +667,188 @@
         }
       ],
       "title": "Lyrics",
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.45.2",
-        "Node name for S&R": "PreviewAny"
-      },
       "widgets_values": [],
       "widgets_values_named": {},
       "color": "#232",
       "bgcolor": "#353"
+    },
+    {
+      "id": 13,
+      "type": "HappyWan_TaskList",
+      "pos": [
+        997.0569854736328,
+        720.0000000000001
+      ],
+      "size": [
+        385.88602905273433,
+        342.21506109619133
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {
+        "aux_id": "comfyui-happywan.git",
+        "ver": "d68123c4167b9b60fd05ec788b4fb1e844962df3",
+        "Node name for S&R": "HappyWan_TaskList"
+      },
+      "inputs": [],
+      "outputs": [],
+      "widgets_values": [
+        "Bailian-Main",
+        ""
+      ],
+      "widgets_values_named": {
+        "api_key_name": "Bailian-Main",
+        "happywan_tasklist": ""
+      }
+    },
+    {
+      "id": 14,
+      "type": "PrimitiveString",
+      "pos": [
+        827.1087579971477,
+        -237.83357996640189
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PrimitiveString"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            13
+          ]
+        }
+      ],
+      "title": "FileName",
+      "widgets_values": [
+        "audio/happyshrimp"
+      ],
+      "widgets_values_named": {
+        "value": "audio/happyshrimp"
+      }
+    },
+    {
+      "id": 15,
+      "type": "PrimitiveString",
+      "pos": [
+        827.1087579971477,
+        -103.28286018585698
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PrimitiveString"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            14
+          ]
+        }
+      ],
+      "title": "scene",
+      "widgets_values": [
+        "00"
+      ],
+      "widgets_values_named": {
+        "value": "00"
+      }
+    },
+    {
+      "id": 16,
+      "type": "ArkSD_Texts",
+      "pos": [
+        1213.0879821777344,
+        -65.76412556295077
+      ],
+      "size": [
+        270,
+        158
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "properties": {
+        "aux_id": "gornear/comfyui-arksd",
+        "ver": "aaab7d06492f8421680436894c0d033d81ab5c97",
+        "Node name for S&R": "ArkSD_Texts"
+      },
+      "inputs": [
+        {
+          "name": "texts",
+          "type": "COMFY_AUTOGROW_V3",
+          "link": null
+        },
+        {
+          "name": "texts.text_1",
+          "type": "STRING",
+          "link": 13
+        },
+        {
+          "name": "texts.text_2",
+          "shape": 7,
+          "type": "STRING",
+          "link": 14
+        },
+        {
+          "name": "texts.text_3",
+          "shape": 7,
+          "type": "STRING",
+          "link": 18
+        },
+        {
+          "name": "texts.text_4",
+          "shape": 7,
+          "type": "STRING",
+          "link": 19
+        },
+        {
+          "name": "texts.text_5",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            16
+          ]
+        }
+      ],
+      "widgets_values": [
+        "-"
+      ],
+      "widgets_values_named": {
+        "delimiter": "-"
+      }
     }
   ],
   "links": [
-    [
-      1,
-      1,
-      0,
-      2,
-      0,
-      "AUDIO"
-    ],
     [
       2,
       1,
@@ -671,11 +866,59 @@
       "STRING"
     ],
     [
+      8,
+      8,
+      0,
+      9,
+      0,
+      "STRING"
+    ],
+    [
+      10,
+      11,
+      0,
+      12,
+      0,
+      "STRING"
+    ],
+    [
+      6,
+      9,
+      0,
+      1,
+      0,
+      "STRING"
+    ],
+    [
+      12,
+      12,
+      0,
+      1,
+      1,
+      "STRING"
+    ],
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "AUDIO"
+    ],
+    [
+      16,
+      16,
+      0,
+      2,
+      1,
+      "STRING"
+    ],
+    [
       5,
       6,
       0,
       8,
-      1,
+      0,
       "STRING"
     ],
     [
@@ -683,23 +926,7 @@
       7,
       0,
       8,
-      2,
-      "STRING"
-    ],
-    [
-      8,
-      8,
-      0,
-      9,
-      0,
-      "STRING"
-    ],
-    [
-      6,
-      9,
-      0,
       1,
-      0,
       "STRING"
     ],
     [
@@ -707,23 +934,7 @@
       10,
       0,
       11,
-      1,
-      "STRING"
-    ],
-    [
-      10,
-      11,
       0,
-      12,
-      0,
-      "STRING"
-    ],
-    [
-      12,
-      12,
-      0,
-      1,
-      1,
       "STRING"
     ],
     [
@@ -731,7 +942,39 @@
       7,
       0,
       11,
+      1,
+      "STRING"
+    ],
+    [
+      13,
+      14,
+      0,
+      16,
+      1,
+      "STRING"
+    ],
+    [
+      14,
+      15,
+      0,
+      16,
       2,
+      "STRING"
+    ],
+    [
+      18,
+      1,
+      3,
+      16,
+      3,
+      "STRING"
+    ],
+    [
+      19,
+      1,
+      1,
+      16,
+      4,
       "STRING"
     ]
   ],
@@ -739,13 +982,21 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.9,
+      "scale": 0.5644739300537773,
       "offset": [
-        200,
-        100
+        1158.0038222539772,
+        471.9102488694651
       ]
     },
-    "frontendVersion": "1.58.5"
+    "frontendVersion": "1.61.19",
+    "VHS_latentpreview": false,
+    "VHS_latentpreviewrate": 0,
+    "VHS_MetadataImage": true,
+    "VHS_KeepIntermediate": true
   },
-  "version": 0.4
+  "extensions": {
+    "seed_widgets": {}
+  },
+  "version": 0.4,
+  "seed_widgets": {}
 }
