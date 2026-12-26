@@ -65,59 +65,71 @@ def _headers(api_key: str) -> dict:
     return {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
 
 
-async def _request(method: str, url: str, api_key: str, **kwargs) -> dict:
-    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as http:
-        try:
-            response = await http.request(method, url, headers=_headers(api_key), **kwargs)
-        except httpx.HTTPError as exc:
-            raise HappyWanError("NetworkError", f"{method} {url} failed: {exc}") from exc
-    if response.status_code >= 400:
-        try:
-            payload = response.json()
-        except ValueError:
-            payload = {"output": {"code": f"HTTP{response.status_code}", "message": response.text}}
-        raise HappyWanError.from_response(response.status_code, payload)
-    if not response.content:
-        return {}
-    return response.json()
+async def _send(
+    method: str,
+    url: str,
+    api_key: str,
+    timeout: httpx.Timeout = REQUEST_TIMEOUT,
+    **kwargs,
+) -> httpx.Response:
+    """Send one request, retrying a transient network error.
 
-
-async def _post_create(url: str, api_key: str, body: dict) -> dict:
-    """POST a create-task request, retrying a transient network error.
-
-    A single connect timeout must not abort a submission the way it would a
-    poll: the task was never created, so retrying is safe and the alternative
-    is losing the whole workflow to a momentary network hiccup.
+    A momentary connect timeout must not abort a workflow: the request either
+    never reached the server or can be safely repeated, so it is retried a
+    bounded number of times with a short delay. HTTP error responses are not
+    retried; they are the server's answer and are raised by the caller.
     """
     last_error: HappyWanError | None = None
+    extra_headers = kwargs.pop("headers", {})
     for attempt in range(1, MAX_NETWORK_RETRIES + 1):
-        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as http:
+        async with httpx.AsyncClient(timeout=timeout) as http:
             try:
-                response = await http.request(
-                    "POST",
-                    url,
-                    headers={**_headers(api_key), "X-DashScope-Async": "enable"},
-                    json=body,
+                return await http.request(
+                    method, url, headers={**_headers(api_key), **extra_headers}, **kwargs
                 )
             except httpx.HTTPError as exc:
-                last_error = HappyWanError("NetworkError", f"POST {url} failed: {exc}")
+                last_error = HappyWanError("NetworkError", f"{method} {url} failed: {exc}")
                 LOGGER.warning(
-                    "[HappyWan] create attempt %d/%d failed: %s",
+                    "[HappyWan] %s %s attempt %d/%d failed: %s",
+                    method,
+                    url,
                     attempt,
                     MAX_NETWORK_RETRIES,
                     exc,
                 )
                 if attempt < MAX_NETWORK_RETRIES:
                     await asyncio.sleep(CREATE_RETRY_DELAY)
-                continue
-        if response.status_code >= 400:
-            try:
-                payload = response.json()
-            except ValueError:
-                payload = {"output": {"code": f"HTTP{response.status_code}", "message": response.text}}
-            raise HappyWanError.from_response(response.status_code, payload)
-        return response.json()
     raise last_error
+
+
+def _raise_for_status(response: httpx.Response) -> None:
+    if response.status_code >= 400:
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = {"output": {"code": f"HTTP{response.status_code}", "message": response.text}}
+        raise HappyWanError.from_response(response.status_code, payload)
+
+
+async def _request(method: str, url: str, api_key: str, **kwargs) -> dict:
+    response = await _send(method, url, api_key, **kwargs)
+    _raise_for_status(response)
+    if not response.content:
+        return {}
+    return response.json()
+
+
+async def _post_create(url: str, api_key: str, body: dict) -> dict:
+    """POST a create-task request and return its JSON payload."""
+    response = await _send(
+        "POST",
+        url,
+        api_key,
+        headers={"X-DashScope-Async": "enable"},
+        json=body,
+    )
+    _raise_for_status(response)
+    return response.json()
 
 
 async def create_task(api_key: str, workspace_id: str, region: str, body: dict) -> str:
@@ -253,26 +265,37 @@ async def _cancel_quietly(api_key: str, workspace_id: str, region: str, task_id:
 
 async def download_video(url: str) -> bytes:
     """Download a generated video into memory."""
-    async with httpx.AsyncClient(timeout=httpx.Timeout(connect=10.0, read=300.0, write=60.0, pool=10.0)) as http:
-        try:
-            response = await http.get(url)
-        except httpx.HTTPError as exc:
-            raise HappyWanError("DownloadError", f"Could not download {url}: {exc}") from exc
-    if response.status_code >= 400:
-        raise HappyWanError("DownloadError", f"Download {url} returned HTTP {response.status_code}")
-    return response.content
+    return await _download(url)
 
 
 async def download_audio(url: str) -> bytes:
     """Download a generated audio file into memory."""
-    async with httpx.AsyncClient(timeout=httpx.Timeout(connect=10.0, read=300.0, write=60.0, pool=10.0)) as http:
-        try:
-            response = await http.get(url)
-        except httpx.HTTPError as exc:
-            raise HappyWanError("DownloadError", f"Could not download {url}: {exc}") from exc
-    if response.status_code >= 400:
-        raise HappyWanError("DownloadError", f"Download {url} returned HTTP {response.status_code}")
-    return response.content
+    return await _download(url)
+
+
+async def _download(url: str) -> bytes:
+    """Download a generated artifact into memory, retrying a network error."""
+    timeout = httpx.Timeout(connect=10.0, read=300.0, write=60.0, pool=10.0)
+    last_error: HappyWanError | None = None
+    for attempt in range(1, MAX_NETWORK_RETRIES + 1):
+        async with httpx.AsyncClient(timeout=timeout) as http:
+            try:
+                response = await http.get(url)
+            except httpx.HTTPError as exc:
+                last_error = HappyWanError("DownloadError", f"Could not download {url}: {exc}")
+                LOGGER.warning(
+                    "[HappyWan] download attempt %d/%d failed: %s",
+                    attempt,
+                    MAX_NETWORK_RETRIES,
+                    exc,
+                )
+                if attempt < MAX_NETWORK_RETRIES:
+                    await asyncio.sleep(CREATE_RETRY_DELAY)
+                continue
+        if response.status_code >= 400:
+            raise HappyWanError("DownloadError", f"Download {url} returned HTTP {response.status_code}")
+        return response.content
+    raise last_error
 
 
 async def chat_completions(
@@ -281,11 +304,7 @@ async def chat_completions(
     """Call the OpenAI-compatible chat completions endpoint and return the text."""
     url = f"{base_url(workspace_id, region)}{CHAT_PATH}"
     request_timeout = httpx.Timeout(connect=10.0, read=timeout, write=60.0, pool=10.0)
-    async with httpx.AsyncClient(timeout=request_timeout) as http:
-        try:
-            response = await http.post(url, headers=_headers(api_key), json=body)
-        except httpx.HTTPError as exc:
-            raise HappyWanError("NetworkError", f"POST {url} failed: {exc}") from exc
+    response = await _send("POST", url, api_key, timeout=request_timeout, json=body)
     if response.status_code >= 400:
         try:
             payload = response.json()

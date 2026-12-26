@@ -22,7 +22,7 @@ def test_chat_completions_returns_message_content(monkeypatch):
             return self
         async def __aexit__(self, *a):
             return False
-        async def post(self, url, headers=None, json=None):
+        async def request(self, method, url, headers=None, **kw):
             return FakeResponse()
 
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: FakeClient())
@@ -44,7 +44,7 @@ def test_chat_completions_raises_on_error_status(monkeypatch):
             return self
         async def __aexit__(self, *a):
             return False
-        async def post(self, url, headers=None, json=None):
+        async def request(self, method, url, headers=None, **kw):
             return FakeResponse()
 
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: FakeClient())

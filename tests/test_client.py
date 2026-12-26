@@ -223,3 +223,128 @@ def test_create_music_task_gives_up_after_repeated_network_errors(monkeypatch):
             client.create_music_task("k", "ws", "cn-beijing", {"model": "happyshrimp-2.0"})
         )
     assert exc.value.code == "NetworkError"
+
+
+def test_chat_completions_retries_a_transient_network_error(monkeypatch):
+    import asyncio
+    import httpx
+
+    calls = {"n": 0}
+
+    class FakeResponse:
+        status_code = 200
+        content = b'{"choices": [{"message": {"content": "hello"}}]}'
+
+        def json(self):
+            return {"choices": [{"message": {"content": "hello"}}]}
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def request(self, method, url, headers=None, **kw):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise httpx.ConnectTimeout("connect timed out")
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: FakeClient())
+    monkeypatch.setattr(client, "CREATE_RETRY_DELAY", 0.01)
+    text = asyncio.run(
+        client.chat_completions("k", "ws", "cn-beijing", {"model": "m"}, 60)
+    )
+    assert text == "hello"
+    assert calls["n"] == 2
+
+
+def test_chat_completions_gives_up_after_repeated_network_errors(monkeypatch):
+    import asyncio
+    import httpx
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def request(self, method, url, headers=None, **kw):
+            raise httpx.ConnectTimeout("connect timed out")
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: FakeClient())
+    monkeypatch.setattr(client, "CREATE_RETRY_DELAY", 0.01)
+    with pytest.raises(client.HappyWanError) as exc:
+        asyncio.run(client.chat_completions("k", "ws", "cn-beijing", {"model": "m"}, 60))
+    assert exc.value.code == "NetworkError"
+
+
+def test_get_task_retries_a_transient_network_error(monkeypatch):
+    import asyncio
+    import httpx
+
+    calls = {"n": 0}
+
+    class FakeResponse:
+        status_code = 200
+        content = b'{"output": {"task_status": "RUNNING"}}'
+
+        def json(self):
+            return {"output": {"task_status": "RUNNING"}}
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def request(self, method, url, headers=None, **kw):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise httpx.ConnectTimeout("connect timed out")
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: FakeClient())
+    monkeypatch.setattr(client, "CREATE_RETRY_DELAY", 0.01)
+    task = asyncio.run(client.get_task("k", "ws", "cn-beijing", "t1"))
+    assert task["task_status"] == "RUNNING"
+    assert calls["n"] == 2
+
+
+def test_create_retry_keeps_the_async_header(monkeypatch):
+    # The X-DashScope-Async header is mandatory; a retry that dropped it would
+    # be rejected by the API.
+    import asyncio
+    import httpx
+
+    seen = []
+
+    class FakeResponse:
+        status_code = 200
+        content = b'{"output": {"task_id": "t1"}}'
+
+        def json(self):
+            return {"output": {"task_id": "t1"}}
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def request(self, method, url, headers=None, **kw):
+            seen.append(headers)
+            if len(seen) == 1:
+                raise httpx.ConnectTimeout("connect timed out")
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: FakeClient())
+    monkeypatch.setattr(client, "CREATE_RETRY_DELAY", 0.01)
+    asyncio.run(client.create_music_task("k", "ws", "cn-beijing", {"model": "happyshrimp-2.0"}))
+    assert len(seen) == 2
+    assert seen[0]["X-DashScope-Async"] == "enable"
+    assert seen[1]["X-DashScope-Async"] == "enable"
