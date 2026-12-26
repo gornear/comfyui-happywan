@@ -103,6 +103,22 @@ MAX_IMAGES = 50
 MAX_VIDEOS = 10
 MAX_AUDIOS = 10
 
+# HappyShrimp music generation. The model id is fixed and the API is only
+# available in cn-beijing, so there is no model or region combo for it.
+MUSIC_MODEL = "happyshrimp-2.0"
+MUSIC_REGION = "cn-beijing"
+
+# Reference audio limits for a single clip.
+MAX_REF_AUDIOS = 3
+REF_AUDIO_MAX_BYTES = 25 * 1024 * 1024
+REF_AUDIO_MIN_BYTES = 320 * 1024
+REF_AUDIO_MIN_SECONDS = 10
+REF_AUDIO_MAX_SECONDS = 600
+
+# Output audio is 44.1 kHz stereo; the MP3 fallback matches the API's bitrate.
+MUSIC_SAMPLE_RATE = 44100
+MP3_BITRATE = 192000
+
 # Task polling defaults.
 DEFAULT_TIMEOUT = 1800
 MIN_TIMEOUT = 300
