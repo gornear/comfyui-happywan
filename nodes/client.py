@@ -16,6 +16,7 @@ from .constants import DEFAULT_POLL_INTERVAL, DEFAULT_TIMEOUT
 LOGGER = logging.getLogger("happywan")
 
 CREATE_PATH = "/api/v1/services/aigc/video-generation/video-synthesis"
+MUSIC_CREATE_PATH = "/api/v1/services/aigc/music-generation/music-synthesis"
 TASKS_PATH = "/api/v1/tasks"
 CHAT_PATH = "/compatible-mode/v1/chat/completions"
 MODELS_PATH = "/api/v1/models"
@@ -102,6 +103,33 @@ async def create_task(api_key: str, workspace_id: str, region: str, body: dict) 
     if not task_id:
         raise HappyWanError("MissingTaskId", f"Create task response had no task_id: {payload}")
     LOGGER.info("[HappyWan] created task %s (model=%s)", task_id, body.get("model"))
+    return str(task_id)
+
+
+async def create_music_task(api_key: str, workspace_id: str, region: str, body: dict) -> str:
+    """Create a HappyShrimp music task and return its id."""
+    url = f"{base_url(workspace_id, region)}{MUSIC_CREATE_PATH}"
+    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as http:
+        try:
+            response = await http.request(
+                "POST",
+                url,
+                headers={**_headers(api_key), "X-DashScope-Async": "enable"},
+                json=body,
+            )
+        except httpx.HTTPError as exc:
+            raise HappyWanError("NetworkError", f"POST {url} failed: {exc}") from exc
+    if response.status_code >= 400:
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = {"output": {"code": f"HTTP{response.status_code}", "message": response.text}}
+        raise HappyWanError.from_response(response.status_code, payload)
+    payload = response.json()
+    task_id = (payload.get("output") or {}).get("task_id")
+    if not task_id:
+        raise HappyWanError("MissingTaskId", f"Create music task response had no task_id: {payload}")
+    LOGGER.info("[HappyWan] created music task %s (model=%s)", task_id, body.get("model"))
     return str(task_id)
 
 
@@ -216,6 +244,18 @@ async def _cancel_quietly(api_key: str, workspace_id: str, region: str, task_id:
 
 async def download_video(url: str) -> bytes:
     """Download a generated video into memory."""
+    async with httpx.AsyncClient(timeout=httpx.Timeout(connect=10.0, read=300.0, write=60.0, pool=10.0)) as http:
+        try:
+            response = await http.get(url)
+        except httpx.HTTPError as exc:
+            raise HappyWanError("DownloadError", f"Could not download {url}: {exc}") from exc
+    if response.status_code >= 400:
+        raise HappyWanError("DownloadError", f"Download {url} returned HTTP {response.status_code}")
+    return response.content
+
+
+async def download_audio(url: str) -> bytes:
+    """Download a generated audio file into memory."""
     async with httpx.AsyncClient(timeout=httpx.Timeout(connect=10.0, read=300.0, write=60.0, pool=10.0)) as http:
         try:
             response = await http.get(url)

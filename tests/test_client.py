@@ -127,3 +127,41 @@ def test_create_task_sends_async_header(monkeypatch):
     task_id = asyncio.run(client.create_task("k", "ws", "cn-beijing", {"model": "happywan-prime"}))
     assert task_id == "t1"
     assert captured["headers"]["X-DashScope-Async"] == "enable"
+
+
+def test_music_create_path_is_the_music_synthesis_endpoint():
+    assert client.MUSIC_CREATE_PATH == "/api/v1/services/aigc/music-generation/music-synthesis"
+
+
+def test_create_music_task_posts_to_the_music_path_with_async_header(monkeypatch):
+    import asyncio
+    import httpx
+
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+        content = b'{"output": {"task_id": "t1"}}'
+
+        def json(self):
+            return {"output": {"task_id": "t1"}}
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def request(self, method, url, headers=None, **kw):
+            captured["url"] = url
+            captured["headers"] = headers
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: FakeClient())
+    task_id = asyncio.run(
+        client.create_music_task("k", "ws", "cn-beijing", {"model": "happyshrimp-2.0"})
+    )
+    assert task_id == "t1"
+    assert captured["url"].endswith(client.MUSIC_CREATE_PATH)
+    assert captured["headers"]["X-DashScope-Async"] == "enable"
