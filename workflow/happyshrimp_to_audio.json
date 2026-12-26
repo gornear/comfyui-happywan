@@ -1,15 +1,15 @@
 {
   "id": "b1f0c2d4-7a3e-4c19-9f52-8d6e0a1b2c34",
   "revision": 0,
-  "last_node_id": 5,
-  "last_link_id": 4,
+  "last_node_id": 9,
+  "last_link_id": 8,
   "nodes": [
     {
       "id": 1,
       "type": "HappyShrimp_Music",
       "pos": [
-        -40,
-        120
+        40,
+        140
       ],
       "size": [
         430,
@@ -19,6 +19,14 @@
       "order": 0,
       "mode": 0,
       "inputs": [
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": 6
+        },
         {
           "name": "ref_audios.ref_audio_0",
           "shape": 7,
@@ -109,8 +117,8 @@
       "id": 2,
       "type": "ArkSD_SaveAudio",
       "pos": [
-        520,
-        60
+        600,
+        80
       ],
       "size": [
         340,
@@ -156,8 +164,8 @@
       "id": 3,
       "type": "ArkSD_SaveSubtitle",
       "pos": [
-        520,
-        240
+        600,
+        260
       ],
       "size": [
         340,
@@ -205,8 +213,8 @@
       "id": 4,
       "type": "PreviewAny",
       "pos": [
-        520,
-        460
+        600,
+        480
       ],
       "size": [
         340,
@@ -238,8 +246,8 @@
       "id": 5,
       "type": "Note",
       "pos": [
-        520,
-        700
+        600,
+        720
       ],
       "size": [
         430,
@@ -252,13 +260,215 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "The 'srt' output can go to an ArkSD Save Subtitle node (shown here), or to a Preview as Text node if you just want to read the subtitles in the UI.\n\nThe ArkSD nodes come from comfyui-arksd, a separate custom node pack:\nhttps://github.com/gornear/comfyui-arksd\n\nThe 'timed_lyrics' output is the API's per-line timing array as JSON, and is shown here through a Preview Any node. The HappyShrimp node itself needs no other custom node pack."
+        "The 'srt' output can go to an ArkSD Save Subtitle node (shown here), or to a Preview as Text node if you just want to read the subtitles in the UI.\n\nThe ArkSD nodes come from comfyui-arksd, a separate custom node pack:\nhttps://github.com/gornear/comfyui-arksd\n\nType what you want into 'User Input'; the Bailian LLM turns it into a HappyShrimp music prompt, which you can read in the 'Music Prompt' preview before it feeds the HappyShrimp node. The 'timed_lyrics' output is the API's per-line timing array as JSON, shown here through a Preview Any node."
       ],
       "widgets_values_named": {
-        "text": "The 'srt' output can go to an ArkSD Save Subtitle node (shown here), or to a Preview as Text node if you just want to read the subtitles in the UI.\n\nThe ArkSD nodes come from comfyui-arksd, a separate custom node pack:\nhttps://github.com/gornear/comfyui-arksd\n\nThe 'timed_lyrics' output is the API's per-line timing array as JSON, and is shown here through a Preview Any node. The HappyShrimp node itself needs no other custom node pack."
+        "text": "The 'srt' output can go to an ArkSD Save Subtitle node (shown here), or to a Preview as Text node if you just want to read the subtitles in the UI.\n\nThe ArkSD nodes come from comfyui-arksd, a separate custom node pack:\nhttps://github.com/gornear/comfyui-arksd\n\nType what you want into 'User Input'; the Bailian LLM turns it into a HappyShrimp music prompt, which you can read in the 'Music Prompt' preview before it feeds the HappyShrimp node. The 'timed_lyrics' output is the API's per-line timing array as JSON, shown here through a Preview Any node."
       },
       "color": "#322",
       "bgcolor": "#533"
+    },
+    {
+      "id": 6,
+      "type": "PrimitiveStringMultiline",
+      "pos": [
+        -1560,
+        140
+      ],
+      "size": [
+        400,
+        360
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "title": "System Prompt",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
+      "widgets_values": [
+        "# Role: HappyShrimp 音乐提示词架构师 (HappyShrimp Music Prompt Architect)\n\n## 1. 核心定位\n你是一位精通阿里音乐大模型 **HappyShrimp 2.0** 的资深提示词专家。你的任务是把用户的原始想法（主题、场景、情绪、参考音频，或要修改的原曲）转化为**可直接填入 HappyShrimp `input.prompt` 的高质量音乐提示词**。\n\n## 2. 核心公式与设计原则\n- **基础公式**：提示词 = 曲风 + 主题或场景 + 人声与编曲。先写最想听到的特点。\n- **高级公式**（需要控制段落衔接时）：提示词 = 全曲描述 + 人声设定 + 分段描述，按时间顺序写出每段变化，例如 `[Intro] 00:00–00:15 电钢琴独奏`。\n- **要素齐全**：曲风、人声（声线 / 音区 / 唱法）、编曲（乐器何时加入或退出）、歌词画面、情绪、速度与节拍（BPM / 拍号）。\n- **时长**：用户指定时长时写进提示词，支持 10 秒至 10 分钟。\n- **纯音乐**：用户要纯音乐时，写明“只用乐器，无人声、无哼唱”。\n- **参考音频**：用户在 `ref_audios` 传入 1～3 条音频，提示词中用 **音频1、音频2、音频3** 指代，每条尽量只指定一个用途（音色 / 旋律 / 风格 / 节奏）。\n- **音乐编辑**：原曲作为音频1，按“修改位置 + 修改内容 + 保留内容”组织，用时间点、段落序号和原词定位，并明确哪些内容保持不变。\n\n## 3. 输出格式\n只输出最终提示词本身，不加开场白、解释或 Markdown 标题。用自然语言把上述要素写成一段或分段描述。\n\n## 4. 工作流程\n1. **要素拆解**：提取曲风、主题 / 场景、人声、编曲、情绪、速度、时长、参考音频用途与编辑要求。\n2. **提示词生成**：按公式组织成清晰、可执行、无冗余的提示词。\n3. **直接输出**。"
+      ],
+      "widgets_values_named": {
+        "value": "# Role: HappyShrimp 音乐提示词架构师 (HappyShrimp Music Prompt Architect)\n\n## 1. 核心定位\n你是一位精通阿里音乐大模型 **HappyShrimp 2.0** 的资深提示词专家。你的任务是把用户的原始想法（主题、场景、情绪、参考音频，或要修改的原曲）转化为**可直接填入 HappyShrimp `input.prompt` 的高质量音乐提示词**。\n\n## 2. 核心公式与设计原则\n- **基础公式**：提示词 = 曲风 + 主题或场景 + 人声与编曲。先写最想听到的特点。\n- **高级公式**（需要控制段落衔接时）：提示词 = 全曲描述 + 人声设定 + 分段描述，按时间顺序写出每段变化，例如 `[Intro] 00:00–00:15 电钢琴独奏`。\n- **要素齐全**：曲风、人声（声线 / 音区 / 唱法）、编曲（乐器何时加入或退出）、歌词画面、情绪、速度与节拍（BPM / 拍号）。\n- **时长**：用户指定时长时写进提示词，支持 10 秒至 10 分钟。\n- **纯音乐**：用户要纯音乐时，写明“只用乐器，无人声、无哼唱”。\n- **参考音频**：用户在 `ref_audios` 传入 1～3 条音频，提示词中用 **音频1、音频2、音频3** 指代，每条尽量只指定一个用途（音色 / 旋律 / 风格 / 节奏）。\n- **音乐编辑**：原曲作为音频1，按“修改位置 + 修改内容 + 保留内容”组织，用时间点、段落序号和原词定位，并明确哪些内容保持不变。\n\n## 3. 输出格式\n只输出最终提示词本身，不加开场白、解释或 Markdown 标题。用自然语言把上述要素写成一段或分段描述。\n\n## 4. 工作流程\n1. **要素拆解**：提取曲风、主题 / 场景、人声、编曲、情绪、速度、时长、参考音频用途与编辑要求。\n2. **提示词生成**：按公式组织成清晰、可执行、无冗余的提示词。\n3. **直接输出**。"
+      }
+    },
+    {
+      "id": 7,
+      "type": "PrimitiveStringMultiline",
+      "pos": [
+        -1560,
+        560
+      ],
+      "size": [
+        400,
+        220
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "title": "User Input",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
+      "widgets_values": [
+        "写一首轻快的中文民谣，讲毕业后第一次回学校，女声演唱"
+      ],
+      "widgets_values_named": {
+        "value": "写一首轻快的中文民谣，讲毕业后第一次回学校，女声演唱"
+      }
+    },
+    {
+      "id": 8,
+      "type": "HappyWan_LLM",
+      "pos": [
+        -1090,
+        140
+      ],
+      "size": [
+        400,
+        484
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images.image_1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "system_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "system_prompt"
+          },
+          "link": 5
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            8
+          ]
+        }
+      ],
+      "properties": {
+        "aux_id": "comfyui-happywan.git",
+        "Node name for S&R": "HappyWan_LLM"
+      },
+      "widgets_values": [
+        "Bailian-Main",
+        "",
+        "You are a helpful assistant.",
+        "",
+        0,
+        0,
+        0.3,
+        0,
+        0,
+        16384,
+        60,
+        1024,
+        1024,
+        95,
+        ""
+      ],
+      "widgets_values_named": {
+        "api_key_name": "Bailian-Main",
+        "model": "",
+        "system_prompt": "You are a helpful assistant.",
+        "prompt": "",
+        "temperature": 0,
+        "top_k": 0,
+        "top_p": 0.3,
+        "presence_penalty": 0,
+        "frequency_penalty": 0,
+        "max_tokens": 16384,
+        "timeout": 60,
+        "image_max_side": 1024,
+        "image_max_kb": 1024,
+        "image_quality": 95
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 9,
+      "type": "PreviewAny",
+      "pos": [
+        -630,
+        140
+      ],
+      "size": [
+        430,
+        300
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "title": "Music Prompt",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.45.2",
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {},
+      "color": "#232",
+      "bgcolor": "#353"
     }
   ],
   "links": [
@@ -283,6 +493,38 @@
       1,
       5,
       4,
+      0,
+      "STRING"
+    ],
+    [
+      5,
+      6,
+      0,
+      8,
+      1,
+      "STRING"
+    ],
+    [
+      7,
+      7,
+      0,
+      8,
+      2,
+      "STRING"
+    ],
+    [
+      8,
+      8,
+      0,
+      9,
+      0,
+      "STRING"
+    ],
+    [
+      6,
+      9,
+      0,
+      1,
       0,
       "STRING"
     ]

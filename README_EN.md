@@ -69,6 +69,13 @@ to `ArkSD Save Audio`, `srt` to `ArkSD Save Subtitle`, and `timed_lyrics` to
 the subtitles directly. The ArkSD nodes come from
 [comfyui-arksd](https://github.com/gornear/comfyui-arksd).
 
+It also wires in a **Bailian LLM** node: type what you want into `User Input`,
+and the `System Prompt` carries a HappyShrimp music-prompt-architect ruleset
+(style + theme + vocals and arrangement, segmented descriptions, "audio 1 / audio 2"
+references, and so on). The LLM writes a ready-to-use music prompt, shown in the
+`Music Prompt` preview before it feeds the HappyShrimp node. Disconnect that link
+to write the prompt yourself.
+
 ## Media rules
 
 - **Image**: a ComfyUI `IMAGE` is inlined as base64. When it breaks the API
