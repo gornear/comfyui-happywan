@@ -83,6 +83,15 @@ def test_normalize_audio_refuses_over_long_clip():
     assert "45" in str(exc.value)
 
 
+def test_normalize_audio_refuses_too_short_clip():
+    import torch
+    waveform = torch.zeros(1, 1, int(1.9 * 16000))  # 1.9 s at 16 kHz
+    value = {"waveform": waveform, "sample_rate": 16000}
+    with pytest.raises(ValueError) as exc:
+        nodes_video.normalize_audio(value, 0)
+    assert "2" in str(exc.value)
+
+
 def test_normalize_audio_passes_string_through():
     assert nodes_video.normalize_audio("https://x/y.mp3", 0) == "https://x/y.mp3"
 

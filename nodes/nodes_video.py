@@ -36,6 +36,7 @@ from .constants import (
     DEFAULT_POLL_INTERVAL,
     DEFAULT_TIMEOUT,
     DURATION_MAX,
+    DURATION_MIN,
     DYNAMIC_RANGES,
     FOUR_K,
     FOUR_K_MODEL,
@@ -197,6 +198,11 @@ def normalize_audio(value, index: int) -> str:
 
     frames = int(samples.shape[-1])
     duration = frames / sample_rate if sample_rate > 0 else 0.0
+    if duration < DURATION_MIN:
+        raise ValueError(
+            f"HappyWan: reference_audio_{index} is {duration:.1f}s long, but the API "
+            f"accepts reference audio from {DURATION_MIN}s. Use a longer clip."
+        )
     if duration > DURATION_MAX:
         raise ValueError(
             f"HappyWan: reference_audio_{index} is {duration:.1f}s long, but the API "
