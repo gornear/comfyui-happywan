@@ -79,7 +79,26 @@
         true,
         false,
         false
-      ]
+      ],
+      "widgets_values_named": {
+        "api_key_name": "Bailian-Main",
+        "prompt": "A wide realistic photograph of a quiet document conservation studio at dusk, a large light-grey restoration table in the centre under a single hard cool-white work lamp, archival boxes on a rolling cart at the left, cool white and aged paper palette, clean and clinical mood.",
+        "negative_prompt": "",
+        "aspect_ratio": "16:9",
+        "megapixels": 2.0,
+        "multiple": 32,
+        "n": 1,
+        "prompt_extend": true,
+        "prompt_extend_mode": "agent",
+        "watermark": false,
+        "seed": 0,
+        "timeout": 300,
+        "poll_interval": 10.0,
+        "non_blocking": false,
+        "consistent_edit": true,
+        "force_rgba": false,
+        "enable_thinking": false
+      }
     },
     {
       "id": 2,
@@ -144,7 +163,13 @@
         "png",
         "8-bit",
         "sRGB"
-      ]
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "ComfyUI",
+        "format": "png",
+        "format.bit_depth": "8-bit",
+        "format.input_color_space": "sRGB"
+      }
     },
     {
       "id": 3,
@@ -167,7 +192,10 @@
       "outputs": [],
       "widgets_values": [
         "## Qwen-Image 3.5\n\nText to image: fill in `prompt` and run. The node submits an asynchronous task, waits for it, and `SaveImageAdvanced` writes the image to `output/`.\n\n## Reference to image (edit)\n\nThe same node also edits an existing image. Add a **LoadImage** node and connect its `IMAGE` output to `reference_image_1`; the node then sends that image as a reference and applies the `prompt` as an edit instruction. Connect up to 10 reference images. `consistent_edit` keeps the parts you did not ask to change unchanged.\n\n## Recovering a lost result\n\nThe node returns a `task_id`. If the network drops while waiting, the result is not lost: paste the `task_id` into **HappyWan Qwen Query Task** and it fetches the image. **HappyWan Task List** browses recent tasks.\n\n## Output size\n\nSize comes from `aspect_ratio`, `megapixels`, and `multiple`. The API accepts a total of 512*512 to 2048*2048 pixels and an aspect ratio of 1:8 to 8:1, so `21:9` and `9:21` are clamped to 8:1 / 1:8.\n\n## Parameters\n\n- `force_rgba`: force a transparent RGBA output. Mutually exclusive with `consistent_edit`, which is then not sent.\n- `enable_thinking`: let the model think while rewriting the prompt. Adds generation time, not cost. Only sent when `prompt_extend` is on.\n- `non_blocking`: return the `task_id` immediately instead of waiting.\n\n## Filename\n\nThe filename is `qwen_image_35-00-<task_id>`, built by **ArkSD Texts** from two text nodes and the node's `task_id`. **ArkSD Texts** comes from the separate **comfyui-arksd** pack (https://github.com/gornear/comfyui-arksd). If you do not have it, replace it with two built-in **Concatenate Text** nodes using `-` as the delimiter.\n\n## Other outputs\n\n`image_urls` holds one URL per generated image (valid 24 hours) and `request_id` identifies the request. `n` generates 1-6 images as one batch."
-      ]
+      ],
+      "widgets_values_named": {
+        "text": "## Qwen-Image 3.5\n\nText to image: fill in `prompt` and run. The node submits an asynchronous task, waits for it, and `SaveImageAdvanced` writes the image to `output/`.\n\n## Reference to image (edit)\n\nThe same node also edits an existing image. Add a **LoadImage** node and connect its `IMAGE` output to `reference_image_1`; the node then sends that image as a reference and applies the `prompt` as an edit instruction. Connect up to 10 reference images. `consistent_edit` keeps the parts you did not ask to change unchanged.\n\n## Recovering a lost result\n\nThe node returns a `task_id`. If the network drops while waiting, the result is not lost: paste the `task_id` into **HappyWan Qwen Query Task** and it fetches the image. **HappyWan Task List** browses recent tasks.\n\n## Output size\n\nSize comes from `aspect_ratio`, `megapixels`, and `multiple`. The API accepts a total of 512*512 to 2048*2048 pixels and an aspect ratio of 1:8 to 8:1, so `21:9` and `9:21` are clamped to 8:1 / 1:8.\n\n## Parameters\n\n- `force_rgba`: force a transparent RGBA output. Mutually exclusive with `consistent_edit`, which is then not sent.\n- `enable_thinking`: let the model think while rewriting the prompt. Adds generation time, not cost. Only sent when `prompt_extend` is on.\n- `non_blocking`: return the `task_id` immediately instead of waiting.\n\n## Filename\n\nThe filename is `qwen_image_35-00-<task_id>`, built by **ArkSD Texts** from two text nodes and the node's `task_id`. **ArkSD Texts** comes from the separate **comfyui-arksd** pack (https://github.com/gornear/comfyui-arksd). If you do not have it, replace it with two built-in **Concatenate Text** nodes using `-` as the delimiter.\n\n## Other outputs\n\n`image_urls` holds one URL per generated image (valid 24 hours) and `request_id` identifies the request. `n` generates 1-6 images as one batch."
+      }
     },
     {
       "id": 4,
@@ -215,7 +243,13 @@
         "",
         1800,
         10.0
-      ]
+      ],
+      "widgets_values_named": {
+        "api_key_name": "Bailian-Main",
+        "task_id": "",
+        "timeout": 1800,
+        "poll_interval": 10.0
+      }
     },
     {
       "id": 5,
@@ -240,7 +274,10 @@
       "widgets_values": [
         "Bailian-Main",
         ""
-      ]
+      ],
+      "widgets_values_named": {
+        "api_key_name": "Bailian-Main"
+      }
     },
     {
       "id": 6,
@@ -273,7 +310,10 @@
       ],
       "widgets_values": [
         "qwen_image_35"
-      ]
+      ],
+      "widgets_values_named": {
+        "value": "qwen_image_35"
+      }
     },
     {
       "id": 7,
@@ -306,7 +346,10 @@
       ],
       "widgets_values": [
         "00"
-      ]
+      ],
+      "widgets_values_named": {
+        "value": "00"
+      }
     },
     {
       "id": 8,
@@ -359,7 +402,10 @@
       ],
       "widgets_values": [
         "-"
-      ]
+      ],
+      "widgets_values_named": {
+        "delimiter": "-"
+      }
     }
   ],
   "links": [

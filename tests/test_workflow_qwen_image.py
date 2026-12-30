@@ -103,3 +103,26 @@ def test_workflow_note_names_the_arksd_pack():
     note = next(n for n in data["nodes"] if n["type"] == "MarkdownNote")
     text = note["widgets_values"][0]
     assert "comfyui-arksd" in text
+
+
+def test_every_pack_node_carries_named_widget_values():
+    import sys
+    from pathlib import Path
+
+    parent = str(Path(__file__).resolve().parent.parent.parent)
+    if parent not in sys.path:
+        sys.path.insert(0, parent)
+    import importlib
+
+    package = importlib.import_module("comfyui-happywan")
+    data = _load()
+    for node in data["nodes"]:
+        cls = package.NODE_CLASS_MAPPINGS.get(node["type"])
+        if cls is None:
+            continue
+        info = cls.define_schema().get_v1_info(cls)
+        order = info.input_order.get("required", []) + info.input_order.get("optional", [])
+        widgets = [name for name in order if name != "reference_images"]
+        named = node.get("widgets_values_named")
+        assert named is not None, f"{node['type']} has no widgets_values_named"
+        assert set(named) == set(widgets), f"{node['type']} named values do not match its schema"
