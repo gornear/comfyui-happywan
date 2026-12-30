@@ -140,3 +140,10 @@ def test_node_is_registered():
     package = importlib.import_module("comfyui-happywan")
     assert "HappyWan_QwenImage" in package.NODE_CLASS_MAPPINGS
     assert package.NODE_DISPLAY_NAME_MAPPINGS["HappyWan_QwenImage"] == "HappyWan Qwen Image"
+
+
+def test_compute_size_never_falls_below_the_minimum_pixels():
+    for aspect_ratio in nodes_image.ASPECT_RATIOS:
+        for multiple in (8, 16, 32, 64, 128):
+            w, h = nodes_image.compute_size(aspect_ratio, 0.25, multiple)
+            assert w * h >= 512 * 512, (aspect_ratio, multiple, w, h)

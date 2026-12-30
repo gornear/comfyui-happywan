@@ -10,13 +10,12 @@ import io as _io
 import logging
 import math
 
-import numpy as np
 import torch
-from PIL import Image
 
 from comfy_api.latest import io
 
 from . import client, config, image_utils
+from .nodes_video import _decode_last_frame as _decode_image
 
 LOGGER = logging.getLogger("happywan")
 
@@ -42,6 +41,15 @@ MAX_REFERENCES = 10
 def _snap(value: float, multiple: int) -> int:
     """Round ``value`` to the nearest multiple of ``multiple``."""
     return max(multiple, int(round(value / multiple)) * multiple)
+
+
+def _snap_up(value: float, multiple: int) -> int:
+    """Round ``value`` up to a multiple of ``multiple``.
+
+    Used when scaling to the minimum pixel count: rounding to the nearest
+    multiple can land below the minimum, which the API rejects.
+    """
+    return max(multiple, math.ceil(value / multiple) * multiple)
 
 
 def compute_size(aspect_ratio: str, megapixels: float, multiple: int) -> tuple[int, int]:
@@ -92,8 +100,8 @@ def compute_size(aspect_ratio: str, megapixels: float, multiple: int) -> tuple[i
         )
     elif pixels < MIN_TOTAL_PIXELS:
         scale = math.sqrt(MIN_TOTAL_PIXELS / pixels)
-        width = _snap(width * scale, multiple)
-        height = _snap(height * scale, multiple)
+        width = _snap_up(width * scale, multiple)
+        height = _snap_up(height * scale, multiple)
         LOGGER.info(
             "[HappyWan] %s megapixels is below the 512*512 limit; clamped to %dx%d",
             megapixels,
@@ -154,13 +162,6 @@ def build_body(
         "input": {"messages": [{"role": "user", "content": content}]},
         "parameters": parameters,
     }
-
-
-def _decode_image(data: bytes):
-    """Decode a generated image into a ComfyUI IMAGE tensor of shape [1, H, W, 3]."""
-    image = Image.open(_io.BytesIO(data)).convert("RGB")
-    array = np.asarray(image).astype("float32") / 255.0
-    return torch.from_numpy(array)[None, ...]
 
 
 def _normalize_references(values: list) -> list[str]:
