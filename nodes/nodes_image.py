@@ -362,7 +362,10 @@ class HappyWanQwenImage(io.ComfyNode):
             LOGGER.info("[HappyWan] submitted image task %s (non-blocking)", task_id)
             reason = "Non-blocking mode returns no image. Query the task id later."
             return io.NodeOutput(
-                ExecutionBlocker(reason), task_id, ExecutionBlocker(reason), ""
+                ExecutionBlocker(reason),
+                task_id,
+                f"Non-blocking: no image yet. Query task {task_id} with HappyWan Qwen Query Task.",
+                "",
             )
 
         task = await client.wait_for_task(
@@ -382,7 +385,11 @@ class HappyWanQwenImage(io.ComfyNode):
                 f"Query task {task_id} later with HappyWan Qwen Query Task."
             )
             return io.NodeOutput(
-                ExecutionBlocker(reason), task_id, ExecutionBlocker(reason), ""
+                ExecutionBlocker(reason),
+                task_id,
+                f"Timed out after {int(float(kwargs.get('timeout') or DEFAULT_TIMEOUT))}s "
+                f"(status: {status}). Query task {task_id} with HappyWan Qwen Query Task.",
+                "",
             )
 
         urls = extract_image_urls({"output": task})
