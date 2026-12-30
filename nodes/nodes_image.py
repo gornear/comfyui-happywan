@@ -6,7 +6,6 @@ Autogrow reference slot with a minimum of zero decides the mode. No reference
 connected means text-to-image; one or more means reference-to-image.
 """
 
-import io as _io
 import logging
 import math
 
