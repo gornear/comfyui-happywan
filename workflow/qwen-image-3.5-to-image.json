@@ -24,102 +24,6 @@
       },
       "inputs": [
         {
-          "name": "api_key_name",
-          "type": "COMBO",
-          "widget": {
-            "name": "api_key_name"
-          },
-          "link": null
-        },
-        {
-          "name": "prompt",
-          "type": "STRING",
-          "widget": {
-            "name": "prompt"
-          },
-          "link": null
-        },
-        {
-          "name": "negative_prompt",
-          "type": "STRING",
-          "widget": {
-            "name": "negative_prompt"
-          },
-          "link": null
-        },
-        {
-          "name": "aspect_ratio",
-          "type": "COMBO",
-          "widget": {
-            "name": "aspect_ratio"
-          },
-          "link": null
-        },
-        {
-          "name": "megapixels",
-          "type": "FLOAT",
-          "widget": {
-            "name": "megapixels"
-          },
-          "link": null
-        },
-        {
-          "name": "multiple",
-          "type": "INT",
-          "widget": {
-            "name": "multiple"
-          },
-          "link": null
-        },
-        {
-          "name": "n",
-          "type": "INT",
-          "widget": {
-            "name": "n"
-          },
-          "link": null
-        },
-        {
-          "name": "prompt_extend",
-          "type": "BOOLEAN",
-          "widget": {
-            "name": "prompt_extend"
-          },
-          "link": null
-        },
-        {
-          "name": "prompt_extend_mode",
-          "type": "COMBO",
-          "widget": {
-            "name": "prompt_extend_mode"
-          },
-          "link": null
-        },
-        {
-          "name": "watermark",
-          "type": "BOOLEAN",
-          "widget": {
-            "name": "watermark"
-          },
-          "link": null
-        },
-        {
-          "name": "seed",
-          "type": "INT",
-          "widget": {
-            "name": "seed"
-          },
-          "link": null
-        },
-        {
-          "name": "timeout",
-          "type": "INT",
-          "widget": {
-            "name": "timeout"
-          },
-          "link": null
-        },
-        {
           "name": "reference_images",
           "type": "COMFY_AUTOGROW_V3",
           "link": null
@@ -128,14 +32,6 @@
           "name": "reference_images.reference_image_0",
           "shape": 7,
           "type": "IMAGE,STRING",
-          "link": null
-        },
-        {
-          "name": "consistent_edit",
-          "type": "BOOLEAN",
-          "widget": {
-            "name": "consistent_edit"
-          },
           "link": null
         }
       ],

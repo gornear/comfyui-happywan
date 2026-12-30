@@ -47,3 +47,37 @@ def test_note_mentions_the_reference_image_mode():
     text = note["widgets_values"][0]
     assert "reference_image_1" in text
     assert "LoadImage" in text
+
+
+def test_widget_values_map_to_the_schema_widget_order():
+    import sys
+    from pathlib import Path
+
+    parent = str(Path(__file__).resolve().parent.parent.parent)
+    if parent not in sys.path:
+        sys.path.insert(0, parent)
+    import importlib
+
+    package = importlib.import_module("comfyui-happywan")
+    cls = package.NODE_CLASS_MAPPINGS["HappyWan_QwenImage"]
+    info = cls.define_schema().get_v1_info(cls)
+    order = info.input_order["required"] + info.input_order["optional"]
+    # The Autogrow slot is not a widget, so it takes no widgets_values entry.
+    widgets = [name for name in order if name != "reference_images"]
+
+    data = _load()
+    node = next(n for n in data["nodes"] if n["type"] == "HappyWan_QwenImage")
+    assert len(node["widgets_values"]) == len(widgets)
+    assert node["widgets_values"][widgets.index("timeout")] == 300
+    assert node["widgets_values"][widgets.index("consistent_edit")] is True
+    assert node["widgets_values"][widgets.index("aspect_ratio")] == "16:9"
+
+
+def test_only_linkable_inputs_are_listed():
+    data = _load()
+    node = next(n for n in data["nodes"] if n["type"] == "HappyWan_QwenImage")
+    # Widgets come from the schema; the inputs array lists only linkable slots.
+    assert [i["name"] for i in node["inputs"]] == [
+        "reference_images",
+        "reference_images.reference_image_0",
+    ]
