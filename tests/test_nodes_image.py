@@ -170,3 +170,42 @@ def test_execute_non_blocking_returns_the_task_id(monkeypatch):
     ))
     assert isinstance(out.result[0], ExecutionBlocker)
     assert out.result[1] == "img-1"
+
+
+def test_execute_returns_the_batch_from_a_succeeded_task(monkeypatch):
+    import asyncio
+    import torch
+    from nodes import client, config
+
+    monkeypatch.setattr(config, "get_credentials", lambda name: {"apiKey": "k", "workspaceId": "ws", "region": "cn-beijing"})
+
+    async def fake_create(api_key, workspace_id, region, body):
+        return "img-1"
+
+    async def fake_wait(api_key, workspace_id, region, task_id, timeout, poll_interval):
+        # wait_for_task returns the task's `output` dict, not the full payload.
+        return {"task_status": "SUCCEEDED", "choices": [{"message": {"content": [
+            {"image": "https://x/a.png"},
+        ]}}]}
+
+    async def fake_download(url):
+        return b""
+
+    def fake_decode(data):
+        return torch.zeros(1, 8, 8, 3)
+
+    monkeypatch.setattr(client, "create_image_task", fake_create)
+    monkeypatch.setattr(client, "wait_for_task", fake_wait)
+    monkeypatch.setattr(client, "download_image", fake_download)
+    monkeypatch.setattr(nodes_image, "_decode_image", fake_decode)
+
+    out = asyncio.run(nodes_image.HappyWanQwenImage.execute(
+        api_key_name="k", prompt="a cat", negative_prompt="", aspect_ratio="1:1",
+        megapixels=2.0, multiple=32, n=1, prompt_extend=True,
+        prompt_extend_mode="agent", watermark=False, seed=0, timeout=300,
+        poll_interval=10.0, non_blocking=False, force_rgba=False,
+        enable_thinking=False, reference_images=None, consistent_edit=True,
+    ))
+    assert out.result[0].shape == (1, 8, 8, 3)
+    assert out.result[1] == "img-1"
+    assert out.result[2] == "https://x/a.png"

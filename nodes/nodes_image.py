@@ -385,7 +385,7 @@ class HappyWanQwenImage(io.ComfyNode):
                 ExecutionBlocker(reason), task_id, ExecutionBlocker(reason), ""
             )
 
-        urls = extract_image_urls(task)
+        urls = extract_image_urls({"output": task})
         if not urls:
             raise client.HappyWanError(
                 "MissingImage", f"Task {task_id} succeeded without an image URL: {task}"
