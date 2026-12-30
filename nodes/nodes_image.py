@@ -6,8 +6,13 @@ Autogrow reference slot with a minimum of zero decides the mode. No reference
 connected means text-to-image; one or more means reference-to-image.
 """
 
+import io as _io
 import logging
 import math
+
+import numpy as np
+import torch
+from PIL import Image
 
 from comfy_api.latest import io
 
@@ -97,3 +102,216 @@ def compute_size(aspect_ratio: str, megapixels: float, multiple: int) -> tuple[i
         )
 
     return width, height
+
+
+def collect_references(slots: dict | None) -> list[str]:
+    """Return connected reference values, ordered by the numeric key suffix."""
+    if not slots:
+        return []
+    ordered = sorted(
+        slots.items(),
+        key=lambda item: int(item[0].rsplit("_", 1)[-1]) if item[0].rsplit("_", 1)[-1].isdigit() else 0,
+    )
+    return [value for _, value in ordered if value is not None]
+
+
+def build_body(
+    prompt: str,
+    negative_prompt: str,
+    size: str,
+    n: int,
+    prompt_extend: bool,
+    prompt_extend_mode: str,
+    watermark: bool,
+    seed: int,
+    consistent_edit: bool,
+    image_urls: list[str],
+) -> dict:
+    """Assemble a Qwen-Image generation request body.
+
+    Reference images come first in the content array, then the text. With no
+    reference the request is text-to-image, so ``consistent_edit`` is omitted.
+    """
+    content: list[dict] = [{"image": url} for url in image_urls]
+    content.append({"text": prompt})
+
+    parameters: dict = {
+        "n": int(n),
+        "size": size,
+        "prompt_extend": bool(prompt_extend),
+        "prompt_extend_mode": prompt_extend_mode,
+        "watermark": bool(watermark),
+    }
+    if negative_prompt:
+        parameters["negative_prompt"] = negative_prompt
+    if seed:
+        parameters["seed"] = int(seed)
+    if image_urls:
+        parameters["consistent_edit"] = bool(consistent_edit)
+
+    return {
+        "model": MODEL_ID,
+        "input": {"messages": [{"role": "user", "content": content}]},
+        "parameters": parameters,
+    }
+
+
+def _decode_image(data: bytes):
+    """Decode a generated image into a ComfyUI IMAGE tensor of shape [1, H, W, 3]."""
+    image = Image.open(_io.BytesIO(data)).convert("RGB")
+    array = np.asarray(image).astype("float32") / 255.0
+    return torch.from_numpy(array)[None, ...]
+
+
+def _normalize_references(values: list) -> list[str]:
+    """Convert IMAGE tensors to data URLs and pass STRING references through."""
+    result = []
+    for index, value in enumerate(values):
+        if isinstance(value, str):
+            result.append(value)
+        else:
+            result.append(
+                image_utils.normalize_image(
+                    value,
+                    f"reference_image_{index}",
+                    max_bytes=REF_IMAGE_MAX_BYTES,
+                    min_edge=REF_IMAGE_MIN_EDGE,
+                    max_edge=REF_IMAGE_MAX_EDGE,
+                    max_ratio=REF_IMAGE_MAX_RATIO,
+                )
+            )
+    return result
+
+
+class HappyWanQwenImage(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="HappyWan_QwenImage",
+            display_name="HappyWan Qwen Image",
+            category="api node/HappyWan",
+            description=(
+                "Generate or edit an image with Qwen-Image 3.5. Connect no reference "
+                "image for text-to-image; connect one or more for reference-to-image."
+            ),
+            inputs=[
+                io.Combo.Input(
+                    "api_key_name",
+                    options=config.list_api_key_names() or ["<none>"],
+                    tooltip="Which entry of api_keys.json to use.",
+                ),
+                io.String.Input(
+                    "prompt",
+                    default="",
+                    multiline=True,
+                    tooltip="Text prompt describing the image to generate or the edit to make.",
+                ),
+                io.String.Input(
+                    "negative_prompt",
+                    default="",
+                    multiline=True,
+                    tooltip="What to avoid. Up to 500 characters; empty means omitted.",
+                ),
+                io.Combo.Input("aspect_ratio", options=ASPECT_RATIOS, default="1:1"),
+                io.Float.Input(
+                    "megapixels",
+                    default=2.0,
+                    min=0.25,
+                    max=4.0,
+                    step=0.05,
+                    tooltip="Target output size in megapixels, before the API's 2048*2048 clamp.",
+                ),
+                io.Int.Input(
+                    "multiple",
+                    default=32,
+                    min=8,
+                    max=128,
+                    step=8,
+                    tooltip="Width and height snap to this multiple.",
+                ),
+                io.Int.Input("n", default=1, min=1, max=6, tooltip="How many images to generate."),
+                io.Boolean.Input("prompt_extend", default=True, tooltip="Let the model rewrite the prompt."),
+                io.Combo.Input("prompt_extend_mode", options=["agent", "direct"], default="agent"),
+                io.Boolean.Input("watermark", default=False, tooltip="Add the Qwen-Image watermark."),
+                io.Int.Input(
+                    "seed",
+                    default=0,
+                    min=0,
+                    max=2147483647,
+                    tooltip="0 means random; any other value is sent as-is.",
+                ),
+                io.Int.Input("timeout", default=300, min=30, max=3600),
+                io.Autogrow.Input(
+                    "reference_images",
+                    optional=True,
+                    template=io.Autogrow.TemplatePrefix(
+                        input=io.MultiType.Input("reference_image", [io.Image, io.String]),
+                        prefix="reference_image_",
+                        min=0,
+                        max=MAX_REFERENCES,
+                    ),
+                    tooltip=(
+                        "Reference images: a ComfyUI IMAGE or a URL/oss:// string. "
+                        "Leave empty for text-to-image."
+                    ),
+                ),
+                io.Boolean.Input(
+                    "consistent_edit",
+                    default=True,
+                    tooltip="Keep unedited parts consistent. Sent only when a reference is connected.",
+                ),
+            ],
+            outputs=[
+                io.Image.Output("image"),
+                io.String.Output("image_urls", tooltip="One URL per line, valid 24 hours."),
+                io.String.Output("request_id"),
+            ],
+        )
+
+    @classmethod
+    async def execute(cls, **kwargs) -> io.NodeOutput:
+        references = _normalize_references(collect_references(kwargs.get("reference_images")))
+        width, height = compute_size(
+            kwargs["aspect_ratio"], float(kwargs["megapixels"]), int(kwargs["multiple"])
+        )
+        body = build_body(
+            prompt=kwargs.get("prompt") or "",
+            negative_prompt=kwargs.get("negative_prompt") or "",
+            size=f"{width}*{height}",
+            n=kwargs["n"],
+            prompt_extend=kwargs["prompt_extend"],
+            prompt_extend_mode=kwargs["prompt_extend_mode"],
+            watermark=kwargs["watermark"],
+            seed=kwargs["seed"],
+            consistent_edit=kwargs["consistent_edit"],
+            image_urls=references,
+        )
+
+        creds = config.get_credentials(kwargs["api_key_name"])
+        LOGGER.info(
+            "[HappyWan] submitting %s (size=%s, n=%s, references=%d)",
+            MODEL_ID,
+            body["parameters"]["size"],
+            body["parameters"]["n"],
+            len(references),
+        )
+        payload = await client.generate_image(
+            creds["apiKey"], creds["workspaceId"], creds["region"], body, float(kwargs["timeout"])
+        )
+
+        request_id = str(payload.get("request_id") or "")
+        urls = [
+            item["image"]
+            for choice in (payload.get("output") or {}).get("choices") or []
+            for item in (choice.get("message") or {}).get("content") or []
+            if item.get("image")
+        ]
+        if not urls:
+            raise client.HappyWanError(
+                "MissingImage", f"Response {request_id} had no image URL: {payload}"
+            )
+
+        frames = [_decode_image(await client.download_image(url)) for url in urls]
+        batch = torch.cat(frames, dim=0)
+        LOGGER.info("[HappyWan] %s returned %d image(s)", request_id, len(urls))
+        return io.NodeOutput(batch, "\n".join(urls), request_id)
