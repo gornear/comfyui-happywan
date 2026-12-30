@@ -12,6 +12,11 @@ both), reference-to-video, video edit, and video extend. It generates up to 45
 seconds at 24 fps by default, with up to 70 reference inputs (50 images, 10
 videos, 10 audios).
 
+The pack also covers **HappyShrimp** music generation (text-to-music, custom
+lyrics, reference-audio cover / edit) and **Qwen-Image 3.5** image generation
+and editing (one node: no reference means text-to-image, 1–10 references means
+reference-to-image).
+
 > **Why HappyWan Task List**: Model Studio video generation is asynchronous, so
 > a submission has to be polled for its result. The **HappyWan Task List** node
 > browses, auto-refreshes, and cancels queued tasks over HTTP, outside the
