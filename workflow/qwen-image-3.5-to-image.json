@@ -254,7 +254,6 @@
       "order": 2,
       "mode": 0,
       "properties": {
-        "aux_id": "comfyui-happywan.git",
         "Node name for S&R": "MarkdownNote"
       },
       "inputs": [],

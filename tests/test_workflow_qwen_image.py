@@ -33,11 +33,12 @@ def test_workflow_links_the_image_output_to_the_save_node():
 
 def test_workflow_nodes_carry_the_pack_aux_id():
     data = _load()
-    for node in data["nodes"]:
-        if node["type"] in ("HappyWan_QwenImage", "MarkdownNote"):
-            assert node["properties"]["aux_id"] == "comfyui-happywan.git"
+    node = next(n for n in data["nodes"] if n["type"] == "HappyWan_QwenImage")
+    assert node["properties"]["aux_id"] == "comfyui-happywan.git"
     save = next(n for n in data["nodes"] if n["type"] == "SaveImageAdvanced")
     assert save["properties"]["cnr_id"] == "comfy-core"
+    note = next(n for n in data["nodes"] if n["type"] == "MarkdownNote")
+    assert "aux_id" not in note["properties"]
 
 
 def test_note_mentions_the_reference_image_mode():
