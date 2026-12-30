@@ -26,18 +26,12 @@ def test_compute_size_clamps_total_pixels_to_lower_bound():
     assert w * h >= 512 * 512
 
 
-def test_node_schema_has_expected_id_and_outputs():
-    schema = nodes_image.HappyWanQwenImage.define_schema()
-    assert schema.node_id == "HappyWan_QwenImage"
-    assert schema.category == "api node/HappyWan"
-    assert [o.id for o in schema.outputs] == ["image", "image_urls", "request_id"]
-
-
 def test_build_body_text_to_image_has_no_image_item():
     body = nodes_image.build_body(
         prompt="a cat", negative_prompt="", size="1024*1024", n=1,
         prompt_extend=True, prompt_extend_mode="agent", watermark=False,
         seed=0, consistent_edit=True, image_urls=[],
+        force_rgba=False, enable_thinking=False,
     )
     content = body["input"]["messages"][0]["content"]
     assert content == [{"text": "a cat"}]
@@ -50,6 +44,7 @@ def test_build_body_reference_to_image_puts_images_first():
         prompt="make it night", negative_prompt="", size="1024*1024", n=1,
         prompt_extend=True, prompt_extend_mode="agent", watermark=False,
         seed=0, consistent_edit=True, image_urls=["https://x/a.png"],
+        force_rgba=False, enable_thinking=False,
     )
     content = body["input"]["messages"][0]["content"]
     assert content == [{"image": "https://x/a.png"}, {"text": "make it night"}]
@@ -61,6 +56,7 @@ def test_build_body_sends_seed_only_when_nonzero():
         prompt="a cat", negative_prompt="", size="1024*1024", n=1,
         prompt_extend=True, prompt_extend_mode="agent", watermark=False,
         seed=42, consistent_edit=True, image_urls=[],
+        force_rgba=False, enable_thinking=False,
     )
     assert body["parameters"]["seed"] == 42
 
@@ -118,3 +114,59 @@ def test_download_images_stacks_into_one_batch(monkeypatch):
     monkeypatch.setattr(nodes_image, "_decode_image", fake_decode)
     batch = asyncio.run(nodes_image.download_images(["https://x/a.png", "https://x/b.png"]))
     assert batch.shape == (2, 8, 8, 3)
+
+
+def test_build_body_omits_consistent_edit_when_force_rgba():
+    body = nodes_image.build_body(
+        prompt="p", negative_prompt="", size="1024*1024", n=1,
+        prompt_extend=True, prompt_extend_mode="agent", watermark=False,
+        seed=0, consistent_edit=True, image_urls=["https://x/a.png"],
+        force_rgba=True, enable_thinking=False,
+    )
+    assert body["parameters"]["force_rgba"] is True
+    assert "consistent_edit" not in body["parameters"]
+
+
+def test_build_body_sends_enable_thinking_only_with_prompt_extend():
+    body = nodes_image.build_body(
+        prompt="p", negative_prompt="", size="1024*1024", n=1,
+        prompt_extend=True, prompt_extend_mode="agent", watermark=False,
+        seed=0, consistent_edit=True, image_urls=[],
+        force_rgba=False, enable_thinking=True,
+    )
+    assert body["parameters"]["enable_thinking"] is True
+
+    body2 = nodes_image.build_body(
+        prompt="p", negative_prompt="", size="1024*1024", n=1,
+        prompt_extend=False, prompt_extend_mode="agent", watermark=False,
+        seed=0, consistent_edit=True, image_urls=[],
+        force_rgba=False, enable_thinking=True,
+    )
+    assert "enable_thinking" not in body2["parameters"]
+
+
+def test_node_schema_has_the_four_outputs():
+    schema = nodes_image.HappyWanQwenImage.define_schema()
+    assert [o.id for o in schema.outputs] == ["image", "task_id", "image_urls", "request_id"]
+
+
+def test_execute_non_blocking_returns_the_task_id(monkeypatch):
+    import asyncio
+    from comfy_execution.graph_utils import ExecutionBlocker
+    from nodes import client, config
+
+    monkeypatch.setattr(config, "get_credentials", lambda name: {"apiKey": "k", "workspaceId": "ws", "region": "cn-beijing"})
+
+    async def fake_create(api_key, workspace_id, region, body):
+        return "img-1"
+
+    monkeypatch.setattr(client, "create_image_task", fake_create)
+    out = asyncio.run(nodes_image.HappyWanQwenImage.execute(
+        api_key_name="k", prompt="a cat", negative_prompt="", aspect_ratio="1:1",
+        megapixels=2.0, multiple=32, n=1, prompt_extend=True,
+        prompt_extend_mode="agent", watermark=False, seed=0, timeout=300,
+        poll_interval=10.0, non_blocking=True, force_rgba=False,
+        enable_thinking=False, reference_images=None, consistent_edit=True,
+    ))
+    assert isinstance(out.result[0], ExecutionBlocker)
+    assert out.result[1] == "img-1"

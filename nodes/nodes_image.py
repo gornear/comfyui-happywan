@@ -12,8 +12,10 @@ import math
 import torch
 
 from comfy_api.latest import io
+from comfy_execution.graph_utils import ExecutionBlocker
 
 from . import client, config, image_utils
+from .constants import DEFAULT_POLL_INTERVAL, DEFAULT_TIMEOUT
 from .nodes_video import _decode_last_frame as _decode_image
 
 LOGGER = logging.getLogger("happywan")
@@ -133,11 +135,15 @@ def build_body(
     seed: int,
     consistent_edit: bool,
     image_urls: list[str],
+    force_rgba: bool,
+    enable_thinking: bool,
 ) -> dict:
     """Assemble a Qwen-Image generation request body.
 
     Reference images come first in the content array, then the text. With no
     reference the request is text-to-image, so ``consistent_edit`` is omitted.
+    ``force_rgba`` and ``consistent_edit`` are mutually exclusive, so
+    ``consistent_edit`` is also omitted when ``force_rgba`` is set.
     """
     content: list[dict] = [{"image": url} for url in image_urls]
     content.append({"text": prompt})
@@ -148,12 +154,15 @@ def build_body(
         "prompt_extend": bool(prompt_extend),
         "prompt_extend_mode": prompt_extend_mode,
         "watermark": bool(watermark),
+        "force_rgba": bool(force_rgba),
     }
     if negative_prompt:
         parameters["negative_prompt"] = negative_prompt
     if seed:
         parameters["seed"] = int(seed)
-    if image_urls:
+    if prompt_extend:
+        parameters["enable_thinking"] = bool(enable_thinking)
+    if image_urls and not force_rgba:
         parameters["consistent_edit"] = bool(consistent_edit)
 
     return {
@@ -257,6 +266,18 @@ class HappyWanQwenImage(io.ComfyNode):
                     tooltip="0 means random; any other value is sent as-is.",
                 ),
                 io.Int.Input("timeout", default=300, min=30, max=3600),
+                io.Float.Input(
+                    "poll_interval",
+                    default=DEFAULT_POLL_INTERVAL,
+                    min=1.0,
+                    max=60.0,
+                    step=1.0,
+                ),
+                io.Boolean.Input(
+                    "non_blocking",
+                    default=False,
+                    tooltip="Return the task id immediately instead of waiting.",
+                ),
                 io.Autogrow.Input(
                     "reference_images",
                     optional=True,
@@ -274,11 +295,31 @@ class HappyWanQwenImage(io.ComfyNode):
                 io.Boolean.Input(
                     "consistent_edit",
                     default=True,
-                    tooltip="Keep unedited parts consistent. Sent only when a reference is connected.",
+                    tooltip=(
+                        "Keep unedited parts consistent. Sent only when a reference is "
+                        "connected and force_rgba is off."
+                    ),
+                ),
+                io.Boolean.Input(
+                    "force_rgba",
+                    default=False,
+                    tooltip=(
+                        "Force a transparent RGBA output. Mutually exclusive with "
+                        "consistent_edit, which is then not sent."
+                    ),
+                ),
+                io.Boolean.Input(
+                    "enable_thinking",
+                    default=False,
+                    tooltip=(
+                        "Let the model think while rewriting the prompt. Adds generation "
+                        "time, not cost. Only sent when prompt_extend is on."
+                    ),
                 ),
             ],
             outputs=[
                 io.Image.Output("image"),
+                io.String.Output("task_id", tooltip="Pass to HappyWan Qwen Query Task to fetch the result later."),
                 io.String.Output("image_urls", tooltip="One URL per line, valid 24 hours."),
                 io.String.Output("request_id"),
             ],
@@ -301,6 +342,8 @@ class HappyWanQwenImage(io.ComfyNode):
             seed=kwargs["seed"],
             consistent_edit=kwargs["consistent_edit"],
             image_urls=references,
+            force_rgba=kwargs["force_rgba"],
+            enable_thinking=kwargs["enable_thinking"],
         )
 
         creds = config.get_credentials(kwargs["api_key_name"])
@@ -311,17 +354,42 @@ class HappyWanQwenImage(io.ComfyNode):
             body["parameters"]["n"],
             len(references),
         )
-        payload = await client.generate_image(
-            creds["apiKey"], creds["workspaceId"], creds["region"], body, float(kwargs["timeout"])
+        task_id = await client.create_image_task(
+            creds["apiKey"], creds["workspaceId"], creds["region"], body
         )
 
-        request_id = str(payload.get("request_id") or "")
-        urls = extract_image_urls(payload)
-        if not urls:
-            raise client.HappyWanError(
-                "MissingImage", f"Response {request_id} had no image URL: {payload}"
+        if kwargs.get("non_blocking"):
+            LOGGER.info("[HappyWan] submitted image task %s (non-blocking)", task_id)
+            reason = "Non-blocking mode returns no image. Query the task id later."
+            return io.NodeOutput(
+                ExecutionBlocker(reason), task_id, ExecutionBlocker(reason), ""
             )
 
+        task = await client.wait_for_task(
+            creds["apiKey"],
+            creds["workspaceId"],
+            creds["region"],
+            task_id,
+            timeout=float(kwargs.get("timeout") or DEFAULT_TIMEOUT),
+            poll_interval=float(kwargs.get("poll_interval") or DEFAULT_POLL_INTERVAL),
+        )
+        if task.get("task_status") != "SUCCEEDED":
+            status = task.get("task_status") or "RUNNING"
+            LOGGER.info("[HappyWan] image task %s still %s at timeout", task_id, status)
+            reason = (
+                f"Timed out after {int(float(kwargs.get('timeout') or DEFAULT_TIMEOUT))}s; "
+                f"the image is not ready yet (task status: {status}). "
+                f"Query task {task_id} later with HappyWan Qwen Query Task."
+            )
+            return io.NodeOutput(
+                ExecutionBlocker(reason), task_id, ExecutionBlocker(reason), ""
+            )
+
+        urls = extract_image_urls(task)
+        if not urls:
+            raise client.HappyWanError(
+                "MissingImage", f"Task {task_id} succeeded without an image URL: {task}"
+            )
         batch = await download_images(urls)
-        LOGGER.info("[HappyWan] %s returned %d image(s)", request_id, len(urls))
-        return io.NodeOutput(batch, "\n".join(urls), request_id)
+        LOGGER.info("[HappyWan] image task %s returned %d image(s)", task_id, len(urls))
+        return io.NodeOutput(batch, task_id, "\n".join(urls), str(task.get("request_id") or ""))
