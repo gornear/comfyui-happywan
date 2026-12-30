@@ -350,7 +350,7 @@ def test_create_retry_keeps_the_async_header(monkeypatch):
     assert seen[1]["X-DashScope-Async"] == "enable"
 
 
-def test_generate_image_posts_to_the_generation_path(monkeypatch):
+def test_create_image_task_posts_async_to_the_image_path(monkeypatch):
     import asyncio
 
     captured = {}
@@ -358,6 +358,7 @@ def test_generate_image_posts_to_the_generation_path(monkeypatch):
     async def fake_send(method, url, api_key, timeout=None, **kwargs):
         captured["method"] = method
         captured["url"] = url
+        captured["headers"] = kwargs.get("headers")
         captured["json"] = kwargs.get("json")
 
         class FakeResponse:
@@ -365,15 +366,35 @@ def test_generate_image_posts_to_the_generation_path(monkeypatch):
             content = b"{}"
 
             def json(self):
-                return {"output": {"choices": []}, "request_id": "req-1"}
+                return {"output": {"task_id": "img-1", "task_status": "PENDING"}}
 
         return FakeResponse()
 
     monkeypatch.setattr(client, "_send", fake_send)
-    payload = asyncio.run(
-        client.generate_image("key", "ws", "cn-beijing", {"model": "qwen-image-3.5"}, 300)
+    task_id = asyncio.run(
+        client.create_image_task("key", "ws", "cn-beijing", {"model": "qwen-image-3.5"})
     )
     assert captured["method"] == "POST"
-    assert captured["url"] == "https://ws.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
-    assert captured["json"] == {"model": "qwen-image-3.5"}
-    assert payload["request_id"] == "req-1"
+    assert captured["url"] == "https://ws.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/image-generation/generation"
+    assert captured["headers"] == {"X-DashScope-Async": "enable"}
+    assert task_id == "img-1"
+
+
+def test_create_image_task_raises_without_a_task_id(monkeypatch):
+    import asyncio
+    import pytest
+
+    async def fake_send(method, url, api_key, timeout=None, **kwargs):
+        class FakeResponse:
+            status_code = 200
+            content = b"{}"
+
+            def json(self):
+                return {"output": {}}
+
+        return FakeResponse()
+
+    monkeypatch.setattr(client, "_send", fake_send)
+    with pytest.raises(client.HappyWanError) as exc:
+        asyncio.run(client.create_image_task("key", "ws", "cn-beijing", {}))
+    assert "task_id" in str(exc.value)

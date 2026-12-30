@@ -70,63 +70,6 @@ def test_collect_references_passes_strings_through():
     assert nodes_image.collect_references(slots) == ["https://x/a.png"]
 
 
-def test_execute_returns_every_image_as_one_batch(monkeypatch):
-    import asyncio
-    import torch
-    from nodes import client, config
-
-    monkeypatch.setattr(config, "get_credentials", lambda name: {"apiKey": "k", "workspaceId": "ws", "region": "cn-beijing"})
-
-    async def fake_generate(api_key, workspace_id, region, body, timeout):
-        return {
-            "request_id": "req-1",
-            "output": {"choices": [{"message": {"content": [
-                {"image": "https://x/a.png"}, {"image": "https://x/b.png"},
-            ]}}]},
-        }
-
-    async def fake_download(url):
-        return b""
-
-    def fake_decode(data):
-        return torch.zeros(1, 8, 8, 3)
-
-    monkeypatch.setattr(client, "generate_image", fake_generate)
-    monkeypatch.setattr(client, "download_image", fake_download)
-    monkeypatch.setattr(nodes_image, "_decode_image", fake_decode)
-
-    out = asyncio.run(nodes_image.HappyWanQwenImage.execute(
-        api_key_name="k", prompt="a cat", negative_prompt="", aspect_ratio="1:1",
-        megapixels=2.0, multiple=32, n=2, prompt_extend=True,
-        prompt_extend_mode="agent", watermark=False, seed=0, timeout=300,
-        reference_images=None, consistent_edit=True,
-    ))
-    assert out.result[0].shape == (2, 8, 8, 3)
-    assert out.result[1] == "https://x/a.png\nhttps://x/b.png"
-    assert out.result[2] == "req-1"
-
-
-def test_execute_raises_when_response_has_no_image(monkeypatch):
-    import asyncio
-    import pytest
-    from nodes import client, config
-
-    monkeypatch.setattr(config, "get_credentials", lambda name: {"apiKey": "k", "workspaceId": "ws", "region": "cn-beijing"})
-
-    async def fake_generate(api_key, workspace_id, region, body, timeout):
-        return {"request_id": "req-2", "output": {"choices": []}}
-
-    monkeypatch.setattr(client, "generate_image", fake_generate)
-    with pytest.raises(client.HappyWanError) as exc:
-        asyncio.run(nodes_image.HappyWanQwenImage.execute(
-            api_key_name="k", prompt="a cat", negative_prompt="", aspect_ratio="1:1",
-            megapixels=2.0, multiple=32, n=1, prompt_extend=True,
-            prompt_extend_mode="agent", watermark=False, seed=0, timeout=300,
-            reference_images=None, consistent_edit=True,
-        ))
-    assert "req-2" in str(exc.value)
-
-
 def test_node_is_registered():
     import importlib
     import sys

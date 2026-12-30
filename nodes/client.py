@@ -17,7 +17,7 @@ LOGGER = logging.getLogger("happywan")
 
 CREATE_PATH = "/api/v1/services/aigc/video-generation/video-synthesis"
 MUSIC_CREATE_PATH = "/api/v1/services/aigc/music-generation/music-synthesis"
-IMAGE_CREATE_PATH = "/api/v1/services/aigc/multimodal-generation/generation"
+IMAGE_CREATE_PATH = "/api/v1/services/aigc/image-generation/generation"
 TASKS_PATH = "/api/v1/tasks"
 CHAT_PATH = "/compatible-mode/v1/chat/completions"
 MODELS_PATH = "/api/v1/models"
@@ -155,19 +155,19 @@ async def create_music_task(api_key: str, workspace_id: str, region: str, body: 
     return str(task_id)
 
 
-async def generate_image(
-    api_key: str, workspace_id: str, region: str, body: dict, timeout: float
-) -> dict:
-    """Call the Qwen-Image generation endpoint and return its JSON payload.
+async def create_image_task(api_key: str, workspace_id: str, region: str, body: dict) -> str:
+    """Create a Qwen-Image task and return its id.
 
-    Unlike the video and music endpoints, this one is synchronous: the response
-    already carries the image URLs, so there is no task id to poll.
+    The image endpoint is asynchronous only: it rejects a synchronous call
+    without the ``X-DashScope-Async`` header that ``_post_create`` sends.
     """
     url = f"{base_url(workspace_id, region)}{IMAGE_CREATE_PATH}"
-    request_timeout = httpx.Timeout(connect=10.0, read=timeout, write=60.0, pool=10.0)
-    response = await _send("POST", url, api_key, timeout=request_timeout, json=body)
-    _raise_for_status(response)
-    return response.json()
+    payload = await _post_create(url, api_key, body)
+    task_id = (payload.get("output") or {}).get("task_id")
+    if not task_id:
+        raise HappyWanError("MissingTaskId", f"Create image task response had no task_id: {payload}")
+    LOGGER.info("[HappyWan] created image task %s (model=%s)", task_id, body.get("model"))
+    return str(task_id)
 
 
 async def get_task(api_key: str, workspace_id: str, region: str, task_id: str) -> dict:
