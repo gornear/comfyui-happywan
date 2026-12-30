@@ -90,3 +90,31 @@ def test_compute_size_never_falls_below_the_minimum_pixels():
         for multiple in (8, 16, 32, 64, 128):
             w, h = nodes_image.compute_size(aspect_ratio, 0.25, multiple)
             assert w * h >= 512 * 512, (aspect_ratio, multiple, w, h)
+
+
+def test_extract_image_urls_reads_every_content_image():
+    payload = {"output": {"choices": [{"message": {"content": [
+        {"image": "https://x/a.png"}, {"text": "ignored"}, {"image": "https://x/b.png"},
+    ]}}]}}
+    assert nodes_image.extract_image_urls(payload) == ["https://x/a.png", "https://x/b.png"]
+
+
+def test_extract_image_urls_returns_empty_for_a_bare_payload():
+    assert nodes_image.extract_image_urls({"output": {"choices": []}}) == []
+
+
+def test_download_images_stacks_into_one_batch(monkeypatch):
+    import asyncio
+    import torch
+    from nodes import client
+
+    async def fake_download(url):
+        return b""
+
+    def fake_decode(data):
+        return torch.zeros(1, 8, 8, 3)
+
+    monkeypatch.setattr(client, "download_image", fake_download)
+    monkeypatch.setattr(nodes_image, "_decode_image", fake_decode)
+    batch = asyncio.run(nodes_image.download_images(["https://x/a.png", "https://x/b.png"]))
+    assert batch.shape == (2, 8, 8, 3)

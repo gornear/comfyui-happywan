@@ -163,6 +163,22 @@ def build_body(
     }
 
 
+def extract_image_urls(payload: dict) -> list[str]:
+    """Return every image URL in a Qwen-Image response payload."""
+    return [
+        item["image"]
+        for choice in (payload.get("output") or {}).get("choices") or []
+        for item in (choice.get("message") or {}).get("content") or []
+        if item.get("image")
+    ]
+
+
+async def download_images(urls: list[str]) -> torch.Tensor:
+    """Download and decode every URL into one ``[n, H, W, 3]`` batch."""
+    frames = [_decode_image(await client.download_image(url)) for url in urls]
+    return torch.cat(frames, dim=0)
+
+
 def _normalize_references(values: list) -> list[str]:
     """Convert IMAGE tensors to data URLs and pass STRING references through."""
     result = []
@@ -300,18 +316,12 @@ class HappyWanQwenImage(io.ComfyNode):
         )
 
         request_id = str(payload.get("request_id") or "")
-        urls = [
-            item["image"]
-            for choice in (payload.get("output") or {}).get("choices") or []
-            for item in (choice.get("message") or {}).get("content") or []
-            if item.get("image")
-        ]
+        urls = extract_image_urls(payload)
         if not urls:
             raise client.HappyWanError(
                 "MissingImage", f"Response {request_id} had no image URL: {payload}"
             )
 
-        frames = [_decode_image(await client.download_image(url)) for url in urls]
-        batch = torch.cat(frames, dim=0)
+        batch = await download_images(urls)
         LOGGER.info("[HappyWan] %s returned %d image(s)", request_id, len(urls))
         return io.NodeOutput(batch, "\n".join(urls), request_id)
