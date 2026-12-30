@@ -378,16 +378,17 @@ class HappyWanQwenImage(io.ComfyNode):
         )
         if task.get("task_status") != "SUCCEEDED":
             status = task.get("task_status") or "RUNNING"
+            elapsed = int(float(kwargs.get("timeout") or DEFAULT_TIMEOUT))
             LOGGER.info("[HappyWan] image task %s still %s at timeout", task_id, status)
             reason = (
-                f"Timed out after {int(float(kwargs.get('timeout') or DEFAULT_TIMEOUT))}s; "
+                f"Timed out after {elapsed}s; "
                 f"the image is not ready yet (task status: {status}). "
                 f"Query task {task_id} later with HappyWan Qwen Query Task."
             )
             return io.NodeOutput(
                 ExecutionBlocker(reason),
                 task_id,
-                f"Timed out after {int(float(kwargs.get('timeout') or DEFAULT_TIMEOUT))}s "
+                f"Timed out after {elapsed}s "
                 f"(status: {status}). Query task {task_id} with HappyWan Qwen Query Task.",
                 "",
             )
