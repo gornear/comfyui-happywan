@@ -21,6 +21,10 @@ HappyWan 支持文生视频、图生视频（首帧 / 尾帧 / 首尾帧）、�
 ## 预览
 ![preview](img/example.jpg)
 
+![preview](img/example2.jpg)
+
+![preview](img/example3.jpg)
+
 ## 功能
 
 | 节点 | 说明 |

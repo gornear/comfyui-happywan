@@ -25,6 +25,10 @@ reference-to-image).
 ## Preview
 ![preview](img/example.jpg)
 
+![preview](img/example2.jpg)
+
+![preview](img/example3.jpg)
+
 ## Features
 
 | Node | Description |
