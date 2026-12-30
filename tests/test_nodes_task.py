@@ -50,3 +50,43 @@ def test_query_task_downloads_a_finished_task(monkeypatch):
     )
     assert out.args[2] == "t1"
     assert out.args[3] == "SUCCEEDED"
+
+
+def test_qwen_query_task_schema():
+    from nodes import nodes_task
+
+    schema = nodes_task.HappyWanQwenQueryTask.define_schema()
+    assert schema.node_id == "HappyWan_QwenQueryTask"
+    assert schema.category == "api node/HappyWan"
+    assert [o.id for o in schema.outputs] == ["image", "task_id", "status", "image_urls"]
+
+
+def test_qwen_query_task_returns_the_image_batch(monkeypatch):
+    import asyncio
+    import torch
+    from nodes import client, config, nodes_task, nodes_image
+
+    monkeypatch.setattr(config, "get_credentials", lambda name: {"apiKey": "k", "workspaceId": "ws", "region": "cn-beijing"})
+
+    async def fake_get_task(api_key, workspace_id, region, task_id):
+        return {"task_status": "SUCCEEDED", "choices": [{"message": {"content": [
+            {"image": "https://x/a.png"},
+        ]}}]}
+
+    async def fake_download(url):
+        return b""
+
+    def fake_decode(data):
+        return torch.zeros(1, 8, 8, 3)
+
+    monkeypatch.setattr(client, "get_task", fake_get_task)
+    monkeypatch.setattr(client, "download_image", fake_download)
+    monkeypatch.setattr(nodes_image, "_decode_image", fake_decode)
+
+    out = asyncio.run(nodes_task.HappyWanQwenQueryTask.execute(
+        api_key_name="k", task_id="img-1", timeout=300, poll_interval=10.0,
+    ))
+    assert out.result[0].shape == (1, 8, 8, 3)
+    assert out.result[1] == "img-1"
+    assert out.result[2] == "SUCCEEDED"
+    assert out.result[3] == "https://x/a.png"

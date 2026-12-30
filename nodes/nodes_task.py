@@ -14,6 +14,7 @@ from comfy_api.latest._input_impl.video_types import VideoFromFile
 
 from . import client, config
 from .constants import DEFAULT_POLL_INTERVAL, DEFAULT_TIMEOUT
+from .nodes_image import download_images, extract_image_urls
 from .nodes_video import _last_frame_output
 
 LOGGER = logging.getLogger("happywan")
@@ -118,6 +119,86 @@ class HappyWanQueryTask(io.ComfyNode):
             last_frame,
             task_id,
             task.get("task_status") or "SUCCEEDED",
+        )
+
+
+class HappyWanQwenQueryTask(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="HappyWan_QwenQueryTask",
+            display_name="HappyWan Qwen Query Task",
+            category="api node/HappyWan",
+            description=(
+                "Fetch one Qwen-Image task by id and wait for its image. Useful after "
+                "a non-blocking submission or a lost response."
+            ),
+            inputs=[
+                io.Combo.Input(
+                    "api_key_name",
+                    options=config.list_api_key_names() or ["<none>"],
+                    tooltip="Which entry of api_keys.json to use.",
+                ),
+                io.String.Input(
+                    "task_id",
+                    default="",
+                    tooltip="Task id to query, for example from a non-blocking run.",
+                ),
+                io.Int.Input(
+                    "timeout",
+                    default=DEFAULT_TIMEOUT,
+                    min=300,
+                    max=86400,
+                    tooltip="How long to wait if the task is still running.",
+                ),
+                io.Float.Input(
+                    "poll_interval",
+                    default=DEFAULT_POLL_INTERVAL,
+                    min=1.0,
+                    max=60.0,
+                    step=1.0,
+                ),
+            ],
+            outputs=[
+                io.Image.Output("image"),
+                io.String.Output("task_id", tooltip="The task id this node queried, passed through."),
+                io.String.Output("status"),
+                io.String.Output("image_urls", tooltip="One URL per line, valid 24 hours."),
+            ],
+        )
+
+    @classmethod
+    async def execute(cls, **kwargs) -> io.NodeOutput:
+        task_id = (kwargs.get("task_id") or "").strip()
+        if not task_id:
+            raise config.ConfigError("No task id given to HappyWan Qwen Query Task.")
+        creds = config.get_credentials(kwargs["api_key_name"])
+
+        # Check the current state first so an already-finished task fails fast
+        # instead of polling until the timeout.
+        task = await client.get_task(creds["apiKey"], creds["workspaceId"], creds["region"], task_id)
+        raise_if_terminal(task)
+
+        if task.get("task_status") != "SUCCEEDED":
+            task = await client.wait_for_task(
+                creds["apiKey"],
+                creds["workspaceId"],
+                creds["region"],
+                task_id,
+                timeout=float(kwargs.get("timeout") or DEFAULT_TIMEOUT),
+                poll_interval=float(kwargs.get("poll_interval") or DEFAULT_POLL_INTERVAL),
+            )
+
+        urls = extract_image_urls({"output": task})
+        if not urls:
+            raise client.HappyWanError("MissingImage", f"Task {task_id} has no image URL")
+        batch = await download_images(urls)
+        LOGGER.info("[HappyWan] queried image task %s (%d image(s))", task_id, len(urls))
+        return io.NodeOutput(
+            batch,
+            task_id,
+            task.get("task_status") or "SUCCEEDED",
+            "\n".join(urls),
         )
 
 
