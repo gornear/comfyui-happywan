@@ -348,3 +348,32 @@ def test_create_retry_keeps_the_async_header(monkeypatch):
     assert len(seen) == 2
     assert seen[0]["X-DashScope-Async"] == "enable"
     assert seen[1]["X-DashScope-Async"] == "enable"
+
+
+def test_generate_image_posts_to_the_generation_path(monkeypatch):
+    import asyncio
+
+    captured = {}
+
+    async def fake_send(method, url, api_key, timeout=None, **kwargs):
+        captured["method"] = method
+        captured["url"] = url
+        captured["json"] = kwargs.get("json")
+
+        class FakeResponse:
+            status_code = 200
+            content = b"{}"
+
+            def json(self):
+                return {"output": {"choices": []}, "request_id": "req-1"}
+
+        return FakeResponse()
+
+    monkeypatch.setattr(client, "_send", fake_send)
+    payload = asyncio.run(
+        client.generate_image("key", "ws", "cn-beijing", {"model": "qwen-image-3.5"}, 300)
+    )
+    assert captured["method"] == "POST"
+    assert captured["url"] == "https://ws.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
+    assert captured["json"] == {"model": "qwen-image-3.5"}
+    assert payload["request_id"] == "req-1"

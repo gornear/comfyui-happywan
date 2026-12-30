@@ -17,6 +17,7 @@ LOGGER = logging.getLogger("happywan")
 
 CREATE_PATH = "/api/v1/services/aigc/video-generation/video-synthesis"
 MUSIC_CREATE_PATH = "/api/v1/services/aigc/music-generation/music-synthesis"
+IMAGE_CREATE_PATH = "/api/v1/services/aigc/multimodal-generation/generation"
 TASKS_PATH = "/api/v1/tasks"
 CHAT_PATH = "/compatible-mode/v1/chat/completions"
 MODELS_PATH = "/api/v1/models"
@@ -154,6 +155,21 @@ async def create_music_task(api_key: str, workspace_id: str, region: str, body: 
     return str(task_id)
 
 
+async def generate_image(
+    api_key: str, workspace_id: str, region: str, body: dict, timeout: float
+) -> dict:
+    """Call the Qwen-Image generation endpoint and return its JSON payload.
+
+    Unlike the video and music endpoints, this one is synchronous: the response
+    already carries the image URLs, so there is no task id to poll.
+    """
+    url = f"{base_url(workspace_id, region)}{IMAGE_CREATE_PATH}"
+    request_timeout = httpx.Timeout(connect=10.0, read=timeout, write=60.0, pool=10.0)
+    response = await _send("POST", url, api_key, timeout=request_timeout, json=body)
+    _raise_for_status(response)
+    return response.json()
+
+
 async def get_task(api_key: str, workspace_id: str, region: str, task_id: str) -> dict:
     """Return the current state of one task."""
     url = f"{base_url(workspace_id, region)}{TASKS_PATH}/{task_id}"
@@ -265,6 +281,11 @@ async def _cancel_quietly(api_key: str, workspace_id: str, region: str, task_id:
 
 async def download_video(url: str) -> bytes:
     """Download a generated video into memory."""
+    return await _download(url)
+
+
+async def download_image(url: str) -> bytes:
+    """Download a generated image into memory."""
     return await _download(url)
 
 
