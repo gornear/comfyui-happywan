@@ -33,6 +33,7 @@ videos, 10 audios).
 | **HappyWan Task List** | Browse, auto-refresh, and cancel queued tasks, outside the ComfyUI queue |
 | **Bailian LLM** | Calls Model Studio's OpenAI-compatible chat endpoint and returns text, for turning a user prompt into a video prompt or describing an image. Supports up to 5 images for vision models; its model dropdown lists only text and vision models (any id can still be typed) |
 | **HappyShrimp Music** | Generate a song with HappyShrimp 2.0: text-to-music (model-written lyrics), custom lyrics, or reference-audio cover / edit. Outputs `AUDIO`, lyrics, per-line timings (JSON), and an SRT subtitle |
+| **HappyWan Qwen Image** | Generate or edit an image with Qwen-Image 3.5. **No reference connected means text-to-image; 1–10 references means reference-to-image.** Outputs `IMAGE`, ready for `SaveImage` |
 
 Other features:
 
@@ -77,6 +78,33 @@ segmented descriptions, "audio 1 / audio 2" references, and so on), shown in the
 LLM writes the lyrics from the `Lyrics System Prompt`'s lyricist ruleset, shown in
 the `Lyrics` preview before it feeds `lyrics`. Disconnect either link to write that
 field yourself, or leave `lyrics` empty to let the model write the words.
+
+## Qwen-Image 3.5 image generation and editing
+
+**HappyWan Qwen Image** generates or edits an image with Qwen-Image 3.5 and
+returns it as a ComfyUI `IMAGE` value, ready for the official `SaveImage` node.
+**Text-to-image and reference-to-image are the same node**; the only difference
+is whether the reference slot is connected:
+
+| Usage | How to fill it |
+|---|---|
+| Text to image | Fill `prompt` only; leave `reference_images` empty |
+| Reference to image / edit | Fill `prompt` and connect 1–10 `reference_images` |
+
+- **Resolution** comes from `aspect_ratio`, `megapixels`, and `multiple`
+  (width/height snap), which the node turns into the API's `size`. Aspect
+  ratios: `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `21:9`, `9:21`.
+- **Size limits**: total pixels 512×512 to 2048×2048, aspect ratio 1:8 to 8:1.
+  `21:9` and `9:21` exceed 8:1, so they are clamped to 8:1 / 1:8 and logged.
+- **References**: 1–10 images, each ≤10 MB, each edge 1–8000 px, aspect ratio
+  1:10 to 10:1. A ComfyUI `IMAGE` is scaled and re-encoded to fit; a public URL
+  or `oss://` reference string passes through.
+- **`n`**: 1–6 images. Multiple images become one batch, and `SaveImage` writes
+  one file per batch item.
+- **`consistent_edit`** is sent only when a reference is connected, to keep
+  unedited parts consistent.
+- **Outputs**: `image` (batch), `image_urls` (one URL per line, valid 24 hours),
+  and `request_id`.
 
 ## Media rules
 

@@ -30,6 +30,7 @@ HappyWan 支持文生视频、图生视频（首帧 / 尾帧 / 首尾帧）、�
 | **HappyWan Task List** | 浏览、自动刷新、取消排队中的任务，不经过 ComfyUI 执行队列 |
 | **Bailian LLM** | 调用百炼的 OpenAI 兼容对话接口，返回文本，可用来把用户输入转成视频提示词或描述图片。支持最多 5 张图片（视觉模型），模型下拉只列文本和视觉模型（可手填任意模型 ID） |
 | **HappyShrimp Music** | 用 HappyShrimp 2.0 生成歌曲：文生音乐（模型写词）、自定义歌词、参考音频翻唱 / 编辑。输出 `AUDIO`、歌词、逐句时间戳（JSON）和 SRT 字幕 |
+| **HappyWan Qwen Image** | 用 Qwen-Image 3.5 生成或编辑图片。**不接参考图就是文生图，接 1~10 张参考图就是参考生图**。输出 `IMAGE`，直接接 `SaveImage` |
 
 其他特性：
 
@@ -73,6 +74,28 @@ HappyWan 支持文生视频、图生视频（首帧 / 尾帧 / 首尾帧）、�
 预览后喂给 HappyShrimp 节点的 `prompt`；另一个 LLM 按 `Lyrics System Prompt`
 里的歌词作家规则生成歌词，经 `Lyrics` 预览后喂给 `lyrics`。想自己写提示词或
 歌词时，断开对应连线即可；`lyrics` 留空则由模型作词。
+
+## Qwen-Image 3.5 图像生成与编辑
+
+**HappyWan Qwen Image** 用 Qwen-Image 3.5 生成或编辑图片，输出接回 ComfyUI 的
+`IMAGE` 流，可直接接官方 `SaveImage`。**文生图和参考生图是同一个节点**，区别只在于
+参考图槽位接不接：
+
+| 用法 | 怎么填 |
+|---|---|
+| 文生图 | 只填 `prompt`，`reference_images` 留空 |
+| 参考生图 / 图像编辑 | 填 `prompt` + 连 1~10 张 `reference_images` |
+
+- **分辨率**：由 `aspect_ratio`（宽高比）、`megapixels`（目标百万像素）和 `multiple`
+  （宽高对齐倍数）算出，节点内部拼成 API 的 `size`。可选宽高比：`1:1`、`16:9`、
+  `9:16`、`4:3`、`3:4`、`3:2`、`2:3`、`21:9`、`9:21`。
+- **尺寸限制**：总像素 512×512 ~ 2048×2048，宽高比 1:8 ~ 8:1。`21:9` 和 `9:21`
+  超出 8:1，会被夹到 8:1 / 1:8 并在控制台提示。
+- **参考图**：1~10 张，每张 ≤10 MB，宽高 1~8000 像素，宽高比 1:10 ~ 10:1。
+  ComfyUI 的 `IMAGE` 会自动缩放并转码到合规尺寸；也可直接传公网 URL 或 `oss://` 引用。
+- **`n`**：出图张数 1~6，多张会拼成一个 batch，`SaveImage` 会按 batch 存成多张。
+- **`consistent_edit`**：只在接了参考图时发送，用于保持未编辑部分一致。
+- **输出**：`image`（batch）、`image_urls`（每行一个 URL，24 小时有效）、`request_id`。
 
 ## 素材规则
 

@@ -83,6 +83,14 @@ except ImportError as exc:  # pragma: no cover - only hit outside ComfyUI
     LOGGER.debug("[HappyWan] music node not registered: %s", exc)
 
 try:
+    from .nodes.nodes_image import HappyWanQwenImage
+
+    NODE_CLASS_MAPPINGS["HappyWan_QwenImage"] = HappyWanQwenImage
+    NODE_DISPLAY_NAME_MAPPINGS["HappyWan_QwenImage"] = "HappyWan Qwen Image"
+except ImportError as exc:  # pragma: no cover - only hit outside ComfyUI
+    LOGGER.debug("[HappyWan] image node not registered: %s", exc)
+
+try:
     from .nodes.routes import register_routes
 
     register_routes()

@@ -125,3 +125,18 @@ def test_execute_raises_when_response_has_no_image(monkeypatch):
             reference_images=None, consistent_edit=True,
         ))
     assert "req-2" in str(exc.value)
+
+
+def test_node_is_registered():
+    import importlib
+    import sys
+    from pathlib import Path
+
+    # The package uses relative imports, so it must be imported as a package,
+    # not as a top-level __init__ module.
+    parent = str(Path(__file__).resolve().parent.parent.parent)
+    if parent not in sys.path:
+        sys.path.insert(0, parent)
+    package = importlib.import_module("comfyui-happywan")
+    assert "HappyWan_QwenImage" in package.NODE_CLASS_MAPPINGS
+    assert package.NODE_DISPLAY_NAME_MAPPINGS["HappyWan_QwenImage"] == "HappyWan Qwen Image"
