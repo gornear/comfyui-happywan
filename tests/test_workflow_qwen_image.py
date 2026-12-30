@@ -14,12 +14,6 @@ def test_workflow_file_exists_and_is_valid_json():
     assert data["version"] == 0.4
 
 
-def test_workflow_has_the_three_expected_nodes():
-    data = _load()
-    types = {n["type"] for n in data["nodes"]}
-    assert types == {"HappyWan_QwenImage", "SaveImageAdvanced", "MarkdownNote"}
-
-
 def test_workflow_links_the_image_output_to_the_save_node():
     data = _load()
     node = next(n for n in data["nodes"] if n["type"] == "HappyWan_QwenImage")
@@ -81,3 +75,31 @@ def test_only_linkable_inputs_are_listed():
         "reference_images",
         "reference_images.reference_image_0",
     ]
+
+
+def test_workflow_has_the_query_node_and_task_list():
+    data = _load()
+    types = {n["type"] for n in data["nodes"]}
+    assert "HappyWan_QwenQueryTask" in types
+    assert "HappyWan_TaskList" in types
+
+
+def test_workflow_filename_chain_joins_prefix_scene_and_task_id():
+    data = _load()
+    node = next(n for n in data["nodes"] if n["type"] == "HappyWan_QwenImage")
+    texts = next(n for n in data["nodes"] if n["type"] == "ArkSD_Texts")
+    save = next(n for n in data["nodes"] if n["type"] == "SaveImageAdvanced")
+    # The task_id output feeds ArkSD_Texts, which feeds the save node's prefix.
+    task_id_output = next(o for o in node["outputs"] if o["name"] == "task_id")
+    assert task_id_output["links"], "the task_id output must be linked"
+    link = next(l for l in data["links"] if l[0] == task_id_output["links"][0])
+    assert link[3] == texts["id"]
+    prefix_link = next(l for l in data["links"] if l[3] == save["id"] and l[4] == 1)
+    assert prefix_link[1] == texts["id"]
+
+
+def test_workflow_note_names_the_arksd_pack():
+    data = _load()
+    note = next(n for n in data["nodes"] if n["type"] == "MarkdownNote")
+    text = note["widgets_values"][0]
+    assert "comfyui-arksd" in text
