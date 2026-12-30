@@ -37,22 +37,22 @@ def tensor_to_pil(tensor) -> Image.Image:
     return Image.fromarray(frame.numpy(), mode="RGB")
 
 
-def _scale_to_limits(width: int, height: int) -> tuple[int, int]:
+def _scale_to_limits(width: int, height: int, min_edge: int, max_edge: int, max_ratio: float) -> tuple[int, int]:
     """Return the largest size within the API's edge and aspect ratio limits."""
     scale = 1.0
     longest = max(width, height)
     shortest = min(width, height)
-    if longest > IMAGE_MAX_EDGE:
-        scale = min(scale, IMAGE_MAX_EDGE / longest)
-    if shortest * scale < IMAGE_MIN_EDGE:
-        scale = max(scale, IMAGE_MIN_EDGE / shortest)
+    if longest > max_edge:
+        scale = min(scale, max_edge / longest)
+    if shortest * scale < min_edge:
+        scale = max(scale, min_edge / shortest)
     ratio = width / height
-    if ratio > IMAGE_MAX_RATIO:
-        scale = min(scale, IMAGE_MAX_RATIO / ratio)
-    elif ratio < 1 / IMAGE_MAX_RATIO:
-        scale = min(scale, ratio * IMAGE_MAX_RATIO)
-    new_w = max(IMAGE_MIN_EDGE, min(IMAGE_MAX_EDGE, int(round(width * scale))))
-    new_h = max(IMAGE_MIN_EDGE, min(IMAGE_MAX_EDGE, int(round(height * scale))))
+    if ratio > max_ratio:
+        scale = min(scale, max_ratio / ratio)
+    elif ratio < 1 / max_ratio:
+        scale = min(scale, ratio * max_ratio)
+    new_w = max(min_edge, min(max_edge, int(round(width * scale))))
+    new_h = max(min_edge, min(max_edge, int(round(height * scale))))
     return new_w, new_h
 
 
@@ -65,12 +65,19 @@ def _encode(image: Image.Image, fmt: str) -> bytes:
     return buffer.getvalue()
 
 
-def normalize_image(tensor, label: str) -> str:
+def normalize_image(
+    tensor,
+    label: str,
+    max_bytes: int = IMAGE_MAX_BYTES,
+    min_edge: int = IMAGE_MIN_EDGE,
+    max_edge: int = IMAGE_MAX_EDGE,
+    max_ratio: float = IMAGE_MAX_RATIO,
+) -> str:
     """Return a ``data:image/...;base64,...`` string the API will accept."""
     image = tensor_to_pil(tensor)
     width, height = image.size
 
-    new_w, new_h = _scale_to_limits(width, height)
+    new_w, new_h = _scale_to_limits(width, height, min_edge, max_edge, max_ratio)
     if (new_w, new_h) != (width, height):
         image = image.resize((new_w, new_h), Image.LANCZOS)
         LOGGER.info(
@@ -84,16 +91,16 @@ def normalize_image(tensor, label: str) -> str:
 
     fmt = "PNG"
     payload = _encode(image, fmt)
-    if len(payload) > IMAGE_MAX_BYTES:
+    if len(payload) > max_bytes:
         fmt = "JPEG"
         payload = _encode(image, fmt)
         LOGGER.info("[HappyWan] %s re-encoded as JPEG (size limit)", label)
 
     # Keep halving until the payload fits, in case JPEG is still too large.
-    while len(payload) > IMAGE_MAX_BYTES:
+    while len(payload) > max_bytes:
         width, height = image.size
-        new_w = max(IMAGE_MIN_EDGE, width // 2)
-        new_h = max(IMAGE_MIN_EDGE, height // 2)
+        new_w = max(min_edge, width // 2)
+        new_h = max(min_edge, height // 2)
         if (new_w, new_h) == (width, height):
             break
         image = image.resize((new_w, new_h), Image.LANCZOS)

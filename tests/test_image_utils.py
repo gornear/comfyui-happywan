@@ -38,3 +38,17 @@ def test_tiny_image_is_scaled_up():
     out = image_utils.normalize_image(t, "reference_image_0")
     img = _decode(out)
     assert min(img.size) >= 240
+
+
+def test_normalize_image_honors_custom_limits():
+    t = torch.rand(1, 100, 100, 3)
+    out = image_utils.normalize_image(t, "reference_image_0", min_edge=1, max_edge=8000, max_ratio=10.0)
+    img = _decode(out)
+    assert img.size == (100, 100)
+
+
+def test_normalize_image_custom_ratio_allows_ten_to_one():
+    t = torch.rand(1, 200, 2000, 3)
+    out = image_utils.normalize_image(t, "reference_image_0", max_ratio=10.0)
+    img = _decode(out)
+    assert img.size[0] / img.size[1] <= 10.0
