@@ -38,7 +38,8 @@ reference-to-image).
 | **HappyWan Task List** | Browse, auto-refresh, and cancel queued tasks, outside the ComfyUI queue |
 | **Bailian LLM** | Calls Model Studio's OpenAI-compatible chat endpoint and returns text, for turning a user prompt into a video prompt or describing an image. Supports up to 5 images for vision models; its model dropdown lists only text and vision models (any id can still be typed) |
 | **HappyShrimp Music** | Generate a song with HappyShrimp 2.0: text-to-music (model-written lyrics), custom lyrics, or reference-audio cover / edit. Outputs `AUDIO`, lyrics, per-line timings (JSON), and an SRT subtitle |
-| **HappyWan Qwen Image** | Generate or edit an image with Qwen-Image 3.5. **No reference connected means text-to-image; 1–10 references means reference-to-image.** Outputs `IMAGE`, ready for `SaveImage` |
+| **HappyWan Qwen Image** | Generate or edit an image with Qwen-Image 3.5. **No reference connected means text-to-image; 1–10 references means reference-to-image.** Submits asynchronously and outputs `IMAGE` and a `task_id`, ready for `SaveImage` |
+| **HappyWan Qwen Query Task** | Fetch a Qwen-Image task by `task_id` and wait for its `IMAGE`. Use it to recover a result lost to a network drop |
 
 Other features:
 
@@ -106,10 +107,24 @@ is whether the reference slot is connected:
   or `oss://` reference string passes through.
 - **`n`**: 1–6 images. Multiple images become one batch, and `SaveImage` writes
   one file per batch item.
-- **`consistent_edit`** is sent only when a reference is connected, to keep
-  unedited parts consistent.
-- **Outputs**: `image` (batch), `image_urls` (one URL per line, valid 24 hours),
-  and `request_id`.
+- **`consistent_edit`** is sent only when a reference is connected and
+  `force_rgba` is off, to keep unedited parts consistent.
+- **`force_rgba`**: force a transparent RGBA output. Mutually exclusive with
+  `consistent_edit`, which is then not sent.
+- **`enable_thinking`**: let the model think while rewriting the prompt. It
+  adds generation time but not cost, since billing is per image. Sent only
+  when `prompt_extend` is on.
+- **`non_blocking`**: return the `task_id` immediately instead of waiting.
+- **Outputs**: `image` (batch), `task_id`, `image_urls` (one URL per line, valid
+  24 hours), and `request_id`.
+
+### Async and recovering a result
+
+The node uses the **asynchronous** endpoint: it submits, gets a `task_id`, then
+polls until the image is ready. A network drop therefore **does not lose the
+result** — paste the `task_id` into **HappyWan Qwen Query Task** to fetch the
+image. **HappyWan Task List** browses recent image tasks. The `task_id` is
+valid for 24 hours.
 
 ## Media rules
 

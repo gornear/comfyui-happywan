@@ -34,7 +34,8 @@ HappyWan 支持文生视频、图生视频（首帧 / 尾帧 / 首尾帧）、�
 | **HappyWan Task List** | 浏览、自动刷新、取消排队中的任务，不经过 ComfyUI 执行队列 |
 | **Bailian LLM** | 调用百炼的 OpenAI 兼容对话接口，返回文本，可用来把用户输入转成视频提示词或描述图片。支持最多 5 张图片（视觉模型），模型下拉只列文本和视觉模型（可手填任意模型 ID） |
 | **HappyShrimp Music** | 用 HappyShrimp 2.0 生成歌曲：文生音乐（模型写词）、自定义歌词、参考音频翻唱 / 编辑。输出 `AUDIO`、歌词、逐句时间戳（JSON）和 SRT 字幕 |
-| **HappyWan Qwen Image** | 用 Qwen-Image 3.5 生成或编辑图片。**不接参考图就是文生图，接 1~10 张参考图就是参考生图**。输出 `IMAGE`，直接接 `SaveImage` |
+| **HappyWan Qwen Image** | 用 Qwen-Image 3.5 生成或编辑图片。**不接参考图就是文生图，接 1~10 张参考图就是参考生图**。异步提交，输出 `IMAGE` 和 `task_id`，直接接 `SaveImage` |
+| **HappyWan Qwen Query Task** | 按 `task_id` 查询并等待 Qwen-Image 任务，输出 `IMAGE`。网络中断丢失结果时用它找回 |
 
 其他特性：
 
@@ -98,8 +99,17 @@ HappyWan 支持文生视频、图生视频（首帧 / 尾帧 / 首尾帧）、�
 - **参考图**：1~10 张，每张 ≤10 MB，宽高 1~8000 像素，宽高比 1:10 ~ 10:1。
   ComfyUI 的 `IMAGE` 会自动缩放并转码到合规尺寸；也可直接传公网 URL 或 `oss://` 引用。
 - **`n`**：出图张数 1~6，多张会拼成一个 batch，`SaveImage` 会按 batch 存成多张。
-- **`consistent_edit`**：只在接了参考图时发送，用于保持未编辑部分一致。
-- **输出**：`image`（batch）、`image_urls`（每行一个 URL，24 小时有效）、`request_id`。
+- **`consistent_edit`**：只在接了参考图、且 `force_rgba` 关闭时发送，用于保持未编辑部分一致。
+- **`force_rgba`**：强制输出带透明通道的 RGBA 图。与 `consistent_edit` 互斥，开启后不再发送 `consistent_edit`。
+- **`enable_thinking`**：改写提示词时让模型思考。**只增加生成耗时，不增加费用**（按张计费）。仅在 `prompt_extend` 开启时发送。
+- **`non_blocking`**：勾选后立即返回 `task_id`，不等待出图。
+- **输出**：`image`（batch）、`task_id`、`image_urls`（每行一个 URL，24 小时有效）、`request_id`。
+
+### 异步与找回结果
+
+节点走**异步接口**：提交后拿到 `task_id`，再轮询到出图。因此**网络中断不会丢结果**——
+把 `task_id` 填进 **HappyWan Qwen Query Task** 就能取回图片。**HappyWan Task List**
+可浏览最近的图像任务。`task_id` 有效期 24 小时。
 
 ## 素材规则
 
